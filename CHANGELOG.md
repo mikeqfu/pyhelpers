@@ -1,6 +1,26 @@
 # Changelog / Release notes
 
 
+## Unreleased
+
+### Lighter core install
+
+- **Breaking for installs that use the database classes:** `psycopg2` and `sqlalchemy` are no longer
+  installed by default. Install `pyhelpers[postgres]` (PostgreSQL) or `pyhelpers[mssql]` (Microsoft
+  SQL Server) to use `pyhelpers.dbms`; importing it without SQLAlchemy now raises an error that says
+  which extra to install. `pip install pyhelpers` no longer needs a C compiler or `pg_config`.
+- Split the `full` extra into themed extras (`parquet`, `excel`, `serialization`, `geo`, `gdal`,
+  `viz`, `text`, `science`, `utils`, `postgres`, `mssql`). `full` and `all` still install everything.
+- Subpackages are imported on first access, so `import pyhelpers.store` no longer imports `dbms`
+  (and, with it, SQLAlchemy). `pyhelpers.dbms` and `from pyhelpers import dbms` still work.
+- Fixed a circular import between `ops` and `store` that made `import pyhelpers.store` fail when
+  it was the first import.
+- `pyhelpers.__license__` is now populated (it was `None`, because PEP 639 metadata stores the
+  licence in `License-Expression`), and `import pyhelpers` no longer fails when the distribution
+  metadata or `pyproject.toml` cannot be found. A `pyproject.toml` that belongs to another project
+  (found via the working directory) is ignored.
+
+
 ## [2.5.4](https://github.com/mikeqfu/pyhelpers/releases/tag/2.5.4)
 
 (*20 November 2026*)

@@ -23,14 +23,30 @@ Package initialization and metadata loading.
 """
 
 import datetime
+import importlib
 import importlib.metadata
 import logging
 import pathlib
 import tomllib
 
-from . import dbms, dirs, geom, ops, settings, store, text, viz
-
 logging.getLogger(__name__).addHandler(logging.NullHandler())
+
+# Subpackages are imported on first access (PEP 562), so that, for example,
+# ``import pyhelpers.store`` does not require the database connectors that only
+# ``pyhelpers.dbms`` needs. ``from pyhelpers import dbms`` and ``pyhelpers.dbms`` still work.
+_SUBPACKAGES = ('dbms', 'dirs', 'geom', 'ops', 'settings', 'store', 'text', 'viz')
+
+
+def __getattr__(name):
+    if name in _SUBPACKAGES:
+        module = importlib.import_module(f'.{name}', __name__)
+        globals()[name] = module  # cache, so that ``__getattr__`` is not hit again
+        return module
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__():
+    return sorted({*globals(), *_SUBPACKAGES})
 
 
 def _load_metadata():
@@ -47,11 +63,18 @@ def _load_metadata():
 
     package_name = __package__ or 'pyhelpers'
 
-    # Fetch standard distribution metadata
-    dist_meta = importlib.metadata.metadata(package_name)
+    # Fetch standard distribution metadata; this is absent when the source tree is used
+    # without being installed (e.g. via ``PYTHONPATH``), in which case ``pyproject.toml``
+    # below is the only source
+    try:
+        dist_meta = importlib.metadata.metadata(package_name)
+    except importlib.metadata.PackageNotFoundError:
+        dist_meta = {}
     version = dist_meta.get('Version')
     description = dist_meta.get('Summary')
-    license_str = dist_meta.get('License')
+    # Newer metadata (PEP 639) stores an SPDX expression in ``License-Expression``;
+    # ``License`` is empty for such distributions
+    license_str = dist_meta.get('License-Expression') or dist_meta.get('License')
 
     # Safely locate pyproject.toml for custom tool metadata
     current_dir = pathlib.Path(__file__).resolve().parent
@@ -65,16 +88,19 @@ def _load_metadata():
 
     pyproject_path = next((p for p in possible_paths if p.is_file()), None)
 
-    if not pyproject_path:
-        raise FileNotFoundError(
-            f'Fatal error: "{pyproject_toml}" not found. '
-            f'Configuration source is missing.'
-        )
-
-    with open(pyproject_path, mode='rb') as f:
-        cfg = tomllib.load(f)
+    cfg = {}
+    if pyproject_path is not None:
+        try:
+            with open(pyproject_path, mode='rb') as f:
+                cfg = tomllib.load(f)
+        except (OSError, tomllib.TOMLDecodeError):
+            cfg = {}  # metadata is informational; never let it break ``import pyhelpers``
 
     project_info = cfg.get('project', {})
+    if project_info.get('name') != package_name:
+        # The file found (e.g. via the working-directory fallback) belongs to another project
+        cfg, project_info = {}, {}
+    license_str = license_str or project_info.get('license')
     custom_info = cfg.get('tool', {}).get('pyhelpers', {}).get('metadata', {})
 
     name = project_info.get('name', package_name)

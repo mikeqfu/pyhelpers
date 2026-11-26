@@ -25,6 +25,19 @@ Communication with databases.
 *and* `Microsoft SQL Server <https://www.microsoft.com/en-gb/sql-server/>`_.
 """
 
+try:
+    import sqlalchemy  # noqa: F401
+except ModuleNotFoundError as _e:
+    if _e.name != 'sqlalchemy':
+        raise
+    raise ModuleNotFoundError(
+        "The `pyhelpers.dbms` subpackage requires SQLAlchemy, which is not installed.\n"
+        "  Install it with the extra for your database:\n"
+        "    pip install \"pyhelpers[postgres]\"   # PostgreSQL (psycopg2)\n"
+        "    pip install \"pyhelpers[mssql]\"      # Microsoft SQL Server (pyodbc)",
+        name='sqlalchemy'
+    ) from None
+
 from .mssql import MSSQL
 from .postgresql import PostgreSQL
 

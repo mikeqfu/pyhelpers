@@ -86,6 +86,24 @@ To install with all optional dependencies:
 ```bash
 pip install --upgrade "pyhelpers[full]"
 ```
+
+To install only what you need, pick one or more extras, e.g. `pip install "pyhelpers[postgres,parquet]"`:
+
+| Extra | Adds | Used by |
+|---|---|---|
+| `postgres` | SQLAlchemy, psycopg2 (binary) | `pyhelpers.dbms.PostgreSQL` |
+| `mssql` | SQLAlchemy, pyodbc | `pyhelpers.dbms.MSSQL` |
+| `parquet` | pyarrow | Parquet files in `pyhelpers.store` |
+| `excel` | openpyxl, xlsxwriter, xlsx2csv, odfpy | spreadsheet files in `pyhelpers.store` |
+| `serialization` | orjson, python-rapidjson, ujson | JSON in `pyhelpers.store` |
+| `geo`, `gdal` | geopandas, fiona, pyarrow; GDAL | geospatial data |
+| `viz` | matplotlib, folium, networkx, pillow | `pyhelpers.viz`, plotting |
+| `text` | nltk, rapidfuzz | `pyhelpers.text` |
+| `science` | scikit-learn, scipy | numerical helpers |
+| `utils` | joblib, tqdm, polars, pdfkit, pypandoc | miscellaneous helpers |
+
+> **Note:** `pyhelpers.dbms` needs one of the database extras (`postgres` or `mssql`);
+> they are no longer installed by default.
 </details>
 
 <details>

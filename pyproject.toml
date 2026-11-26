@@ -45,41 +45,76 @@ classifiers = [
 dependencies = [
     "numpy",
     "pandas",
-    "psycopg2",
     "pyproj",
     "requests",
     "shapely",
-    "sqlalchemy",
 ]
 
 [project.optional-dependencies]
-full = [
-    "fastparquet",
-    "fiona",
-    "folium",
-    "gdal",
-    "geopandas",
-    "joblib",
-    "matplotlib",
-    "networkx",
-    "nltk",
+# Database connectors (the `pyhelpers.dbms` subpackage)
+postgres = [
+    "sqlalchemy",
+    "psycopg2-binary",
+]
+mssql = [
+    "sqlalchemy",
+    "pyodbc",
+]
+
+# File formats and (de)serialisation (the `pyhelpers.store` subpackage)
+parquet = [
+    "pyarrow",
+]
+excel = [
     "odfpy",
     "openpyxl",
+    "xlsx2csv",
+    "xlsxwriter",
+]
+serialization = [
     "orjson",
-    "pdfkit",
-    "pillow",
-    "polars",
-    "pyarrow",
-    "pyodbc",
-    "pypandoc",
     "python-rapidjson",
+    "ujson",
+]
+
+# Geospatial and visualisation
+geo = [
+    "fiona",
+    "geopandas",
+    "pyarrow",
+]
+gdal = [
+    "gdal",
+]
+viz = [
+    "folium",
+    "matplotlib",
+    "networkx",
+    "pillow",
+]
+
+# Text, numerical and general-purpose helpers
+text = [
+    "nltk",
     "rapidfuzz",
+]
+science = [
     "scikit-learn",
     "scipy",
+]
+utils = [
+    "joblib",
+    "pdfkit",
+    "polars",
+    "pypandoc",
     "tqdm",
-    "ujson",
-    "xlsx2csv",
-    "xlsxwriter"
+]
+
+# Everything that `full` contained before the themed extras were introduced,
+# plus the database connectors, which used to be hard dependencies.
+full = [
+    "fastparquet",
+    "pyhelpers[postgres,mssql,parquet,excel,serialization,geo,gdal,viz,text,science,utils]",
 ]
 
 # Install everything

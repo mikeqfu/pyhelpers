@@ -18,7 +18,7 @@ import requests.adapters
 from .._cache import _check_url_scheme, _format_display_path, _get_ansi_color_code, \
     _get_relative_path, _init_requests_session, _lazy_check_dependencies, _load_package_data, \
     _print_failure_message
-from ..store import _check_saving_path
+from ..store.utils import _check_saving_path
 
 
 def is_downloadable(url, request_field='content-type', **kwargs):
