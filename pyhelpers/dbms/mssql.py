@@ -412,18 +412,24 @@ class MSSQL(_Base):
 
             >>> from pyhelpers.dbms import MSSQL
             >>> import sqlalchemy
+
             >>> mssql = MSSQL(verbose=True)
             Connecting <server_name>@localhost:1433/master ... Successfully.
+
             >>> db_conn = mssql.create_connection()
             >>> db_conn.should_close_with_result
             False
+
             >>> db_conn.closed
             False
+
             >>> res = db_conn.execute(sqlalchemy.text('SELECT 1'))
             >>> res.fetchall()
             [(1,)]
+
             >>> db_conn.closed
             False
+
             >>> db_conn.close()
             >>> db_conn.closed
             True
@@ -441,6 +447,7 @@ class MSSQL(_Base):
         return conn
 
     def create_cursor(self, database_name=None):
+        # noinspection GrazieStyle
         """
         Create a `pyodbc <https://pypi.org/project/pyodbc/>`_ cursor.
 
@@ -859,6 +866,7 @@ class MSSQL(_Base):
             print(f"The schema {s_name} already exists.")
 
     def get_schema_info(self, names_only=True, include_all=False, column_names=None, verbose=False):
+        # noinspection GrazieStyle
         """
         Retrieve information about existing schemas.
 
@@ -1043,6 +1051,7 @@ class MSSQL(_Base):
     # == Table =====================================================================================
 
     def get_table_names(self, schema_name=None, verbose=False):
+        # noinspection unresolved-references
         """
         Get names of all tables stored in one or multiple schemas.
 
@@ -1102,7 +1111,7 @@ class MSSQL(_Base):
 
     def create_table(self, table_name, column_specs, schema_name=None, verbose=False,
                      raise_error=False):
-        # noinspection PyUnresolvedReferences
+        # noinspection PyUnresolvedReferences,GrazieStyle
         """
         Create a table with specified columns.
 
@@ -1162,6 +1171,7 @@ class MSSQL(_Base):
             verbose=verbose, raise_error=raise_error)
 
     def table_exists(self, table_name, schema_name=None):
+        # noinspection unresolved-references
         """
         Check whether a table exists.
 
@@ -1267,6 +1277,7 @@ class MSSQL(_Base):
         return result[0] if result else None
 
     def get_column_info(self, table_name, schema_name=None, as_dict=True):
+        # noinspection unresolved-references
         """
         Retrieve information about columns of a table.
 
@@ -1361,6 +1372,7 @@ class MSSQL(_Base):
         return column_names_
 
     def _has_dtypes(self, table_name, dtypes, schema_name=None):
+        # noinspection unresolved-references,GrazieInspection
         """
         Check whether a table contains columns of specified data types.
 
@@ -1415,6 +1427,7 @@ class MSSQL(_Base):
         return has_the_dtypes, col_names
 
     def has_dtypes(self, table_name, dtypes, schema_name=None):
+        # noinspection unresolved-references
         """
         Check whether a table contains columns of specified data types.
 
@@ -1484,8 +1497,8 @@ class MSSQL(_Base):
 
                 yield data_type, has_the_dtypes, col_names
 
-    def _column_names_in_query(self, table_name, column_names=None, schema_name=None,
-                               exclude=None):
+    def _column_names_in_query(self, table_name, column_names=None, schema_name=None, exclude=None):
+        # noinspection unresolved-references,GrazieInspection
         """
         Format column names for use in a SQL query statement.
 
@@ -1544,6 +1557,7 @@ class MSSQL(_Base):
         return column_names_in_query, column_name_list
 
     def get_primary_keys(self, table_name=None, schema_name=None, table_type='TABLE'):
+        # noinspection unresolved-references
         """
         Retrieve the primary keys of table(s) from the currently-connected database.
 
@@ -1572,14 +1586,13 @@ class MSSQL(_Base):
             cursor = self.create_cursor(self.database_name)
 
             schema_name_ = self._schema_name(schema_name=schema_name)
-            # noinspection PyArgumentList
             table_names_ = cursor.tables(schema=schema_name_, tableType=table_type)
             table_names = [table.table_name for table in table_names_]  # Get all table names
 
-            # noinspection PyArgumentList
             tbl_pks = [  # Get primary keys for each table
                 {k.table_name: k.column_name} for tbl_name in table_names
-                for k in cursor.primaryKeys(table=tbl_name)]
+                for k in cursor.primaryKeys(table=tbl_name)
+            ]
 
             # Close the cursor
             cursor.close()
@@ -1589,7 +1602,8 @@ class MSSQL(_Base):
             tbl_names_set = functools.reduce(operator.or_, (set(d.keys()) for d in tbl_pks), set())
             # Find all primary keys for each table
             tbl_pk_dict = dict(
-                (tbl, [d[tbl] for d in tbl_pks if tbl in d]) for tbl in tbl_names_set)
+                (tbl, [d[tbl] for d in tbl_pks if tbl in d]) for tbl in tbl_names_set
+            )
 
             if table_name:
                 tbl_pk_dict = tbl_pk_dict[table_name]
@@ -1669,6 +1683,7 @@ class MSSQL(_Base):
 
     def varchar_to_geometry_dtype(self, table_name, geom_column_name=None, srid=None,
                                   schema_name=None, verbose=True, raise_error=False):
+        # noinspection unresolved-references
         """
         Alter a ``VARCHAR`` column to a ``GEOMETRY`` type (MSSQL Specific).
 
@@ -1736,6 +1751,7 @@ class MSSQL(_Base):
                     force_replace=False, chunk_size=None, dtype=None, method='multi',
                     index=False, geom_column_name=None, srid=None, confirmation_required=True,
                     verbose=False, **kwargs):
+        # noinspection unresolved-references
         """
         Import tabular data into the database.
 
@@ -1926,6 +1942,7 @@ class MSSQL(_Base):
     @_lazy_check_dependencies('shapely')
     def read_columns(self, table_name, column_names, dtype=None, schema_name=None, chunk_size=None,
                      **kwargs):
+        # noinspection unresolved-references,GrazieInspection
         """
         Read data of specific columns of a table.
 
@@ -1992,6 +2009,7 @@ class MSSQL(_Base):
     def read_table(self, table_name, schema_name=None, column_names=None, conditions=None,
                    chunk_size=None, save_as=None, data_dir=None, save_args=None, verbose=False,
                    **kwargs):
+        # noinspection unresolved-references,GrazieInspection,GrazieStyle
         """
         Read data from a specified table.
 
@@ -2132,6 +2150,7 @@ class MSSQL(_Base):
 
     def drop_table(self, table_name, schema_name=None, confirmation_required=True, verbose=False,
                    indent=None, raise_error=False):
+        # noinspection unresolved-references
         """
         Delete/drop a table.
 

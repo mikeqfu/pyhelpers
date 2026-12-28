@@ -17,6 +17,7 @@ from .utils import make_database_address
 from .._cache import _check_dependencies, _confirmed, _print_failure_message
 
 
+# noinspection unresolved-references
 class PostgreSQL(_Base):
     """
     A class for basic communication with `PostgreSQL`_ databases.
@@ -1178,6 +1179,7 @@ class PostgreSQL(_Base):
                 connection.execute(query_)
 
     def get_primary_keys(self, table_name, schema_name=None, names_only=True):
+        # noinspection GrazieStyle
         """
         Retrieves the primary keys of a table.
 
@@ -1261,6 +1263,7 @@ class PostgreSQL(_Base):
         return primary_keys
 
     def null_text_to_empty_string(self, table_name, column_names=None, schema_name=None):
+        # noinspection GrazieStyle
         """
         Converts null values (in text columns) to empty strings.
 
@@ -1459,7 +1462,7 @@ class PostgreSQL(_Base):
 
     def read_sql_query(self, sql_query, method='tempfile', max_size_spooled=1, delimiter=',',
                        tempfile_kwargs=None, stringio_kwargs=None, **kwargs):
-        # noinspection PyShadowingNames
+        # noinspection PyShadowingNames,GrazieStyle
         """
         Reads table data by executing a SQL query (recommended for large tables).
 
