@@ -833,7 +833,6 @@ class _Base:
                         pd.DataFrame(chunk).to_sql(**import_kwargs)
 
             elif isinstance(data, pd.DataFrame):
-                # noinspection PyUnresolvedReferences
                 data.to_sql(**import_kwargs)
 
             else:
