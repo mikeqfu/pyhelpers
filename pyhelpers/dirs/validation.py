@@ -125,7 +125,7 @@ def validate_filename(file_path, suffix_num=1):
         ...     os.remove(x)
     """
 
-    # Convert the path to standard linux path
+    # Convert the path to standard Linux path
     normalized_path = os.path.normpath(file_path)
 
     # Get the file suffix
