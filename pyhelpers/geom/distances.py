@@ -348,8 +348,8 @@ def find_shortest_path(points_sequence, ret_dist=False, as_geom=False, **kwargs)
     :param ret_dist: Whether to return the path distance (sum of edge lengths)
         as the second element of a tuple; defaults to ``False``.
     :type ret_dist: bool
-    :param as_geom: Whether to return the sorted path as a :py:class:`shapely.geometry.LineString`
-        object (requires `shapely`); defaults to ``False``.
+    :param as_geom: Whether to return the sorted path as an instance of
+        :py:class:`shapely.geometry.LineString` (requires `shapely`); defaults to ``False``.
     :type as_geom: bool
     :param kwargs: [Optional] Additional parameters for the class
         `sklearn.neighbors.NearestNeighbors`_, such as ``metric``
@@ -362,7 +362,7 @@ def find_shortest_path(points_sequence, ret_dist=False, as_geom=False, **kwargs)
     .. _`sklearn.neighbors.NearestNeighbors`:
         https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.NearestNeighbors.html
 
-    The original method using 2-Nearest Neighbors and DFS is a **Greedy Heuristic**.
+    The original method combines 2-Nearest Neighbors with DFS to search greedily.
     For $N > 4$ points, this method rarely finds the mathematically shortest path
     (optimal TSP-P solution) because the 2-NN graph may contain local cycles or may not be
     fully connected, preventing DFS from discovering the optimal global order.
