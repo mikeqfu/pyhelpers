@@ -335,7 +335,7 @@ def func_running_time(func):
 
 
 def benchmark_functions(func_map, test_value, iterations=10_000, verbose=True):
-    # noinspection PyShadowingNames,PyUnresolvedReferences
+    # noinspection shadowing-names
     """
     Compares the execution time of multiple functions using a single test value.
 
