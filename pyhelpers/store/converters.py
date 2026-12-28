@@ -386,12 +386,12 @@ def markdown_to_rst(path_to_md, path_to_rst, reverse=False, engine=None, pandoc_
 
 def _xlsx_to_csv_prep(path_to_xlsx, path_to_csv=None, vbscript=None):
     """
-    Prepare paths and VBScript for converting an Excel spreadsheet (*.xlsx*/*.xls*) to a
-    `CSV <https://en.wikipedia.org/wiki/Comma-separated_values>`_ file.
+    Prepare the VBScript and CSV file paths for converting an Excel spreadsheet (*.xlsx*/*.xls*)
+    to a `CSV <https://en.wikipedia.org/wiki/Comma-separated_values>`_ file.
 
-    :param path_to_xlsx: The path of the Excel spreadsheet (in .xlsx format).
+    :param path_to_xlsx: The path to the Excel spreadsheet (in .xlsx format).
     :type path_to_xlsx: str | os.PathLike
-    :param path_to_csv: The path of the CSV file:
+    :param path_to_csv: The path to the CSV file:
 
         - When ``path_to_csv=None``, a temporary file is generated;
         - When ``path_to_csv=""``, the CSV file is generated in the same directory as the source
@@ -399,10 +399,10 @@ def _xlsx_to_csv_prep(path_to_xlsx, path_to_csv=None, vbscript=None):
         - Otherwise, it specifies a specific path.
 
     :type path_to_csv: str | os.PathLike | None
-    :param vbscript: The path of the VB script used for converting *.xlsx*/*.xls* to *.csv*;
-        when ``vbscript=None``, a default script is used.
+    :param vbscript: The path to the VBScript used to convert *.xlsx*/*.xls* files to *.csv*;
+        when ``vbscript=None``, the default script is used.
     :type vbscript: str | None
-    :return: A tuple containing the path of the VB script and the path of the CSV file.
+    :return: A tuple containing the VBScript path and the CSV file path.
     :rtype: tuple[str, str]
     """
 
@@ -431,15 +431,15 @@ def _xlsx_to_csv(xlsx_pathname, csv_pathname, sheet_name='1', vbscript=None):
 
     Reference: https://stackoverflow.com/questions/1858195/.
 
-    :param xlsx_pathname: The path of the `Microsoft Excel`_ spreadsheet (in .xlsx format).
+    :param xlsx_pathname: The path to the `Microsoft Excel`_ spreadsheet (.xlsx or .xls format).
     :type xlsx_pathname: str
-    :param csv_pathname: The path of the CSV file.
+    :param csv_pathname: The path to the CSV file.
     :type csv_pathname: str | None
-    :param sheet_name: The name of the target worksheet in the given `Microsoft Excel`_ file;
+    :param sheet_name: The name of the worksheet to convert in the `Microsoft Excel`_ file;
         defaults to ``'1'``.
     :type sheet_name: str
-    :param vbscript: The path of the VB script used for converting *.xlsx*/*.xls* to *.csv*;
-        defaults to ``None``.
+    :param vbscript: The path to the VBScript used to convert Excel spreadsheets to CSV files;
+        if ``None`` (default), the default script is used.
     :type vbscript: str | None
     :return: The result code from running the VBScript.
     :rtype: int
