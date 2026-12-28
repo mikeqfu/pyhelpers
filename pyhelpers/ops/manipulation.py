@@ -801,7 +801,6 @@ def np_shift(array, step, fill_value=np.nan):
 
 @_lazy_check_dependencies(pl='polars')
 def downcast_numeric_columns(*data, return_copy=True):
-    # noinspection PyShadowingNames,PyUnresolvedReferences
     """
     Downcast numeric types in pandas or polars DataFrames and Series to their optimal sizes.
 
@@ -815,7 +814,7 @@ def downcast_numeric_columns(*data, return_copy=True):
     :param return_copy: Whether to return a copy or modify the input in-place (where possible).
         Defaults to ``True``.
     :type return_copy: bool
-    :return: New DataFrame(s) or Series with downcasted numeric columns.
+    :return: New DataFrame(s) or Series with downcast numeric columns.
     :rtype: None | pandas.DataFrame | pandas.Series | polars.DataFrame | polars.Series | tuple
 
     .. note::
@@ -878,7 +877,6 @@ def downcast_numeric_columns(*data, return_copy=True):
 
     for obj in data:
         if isinstance(obj, (pd.DataFrame, pd.Series)):  # Handle pandas DataFrame and Series
-            # noinspection PyUnresolvedReferences
             _obj = obj.copy() if return_copy else obj
 
             if isinstance(_obj, pd.Series):
@@ -890,7 +888,6 @@ def downcast_numeric_columns(*data, return_copy=True):
 
             else:  # Process all integer and float columns
                 for dtype in ['integer', 'float']:  # Extract target columns, ignoring timedeltas
-                    # noinspection PyUnresolvedReferences
                     cols = _obj.select_dtypes(include=[dtype], exclude=['timedelta']).columns
                     for col in cols:
                         _obj[col] = pd.to_numeric(_obj[col], downcast=dtype)
