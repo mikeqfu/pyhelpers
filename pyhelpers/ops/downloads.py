@@ -657,70 +657,19 @@ class GitHubFileDownloader:
         **Examples**::
 
             >>> from pyhelpers.ops import GitHubFileDownloader
-            >>> from pyhelpers.dirs import delete_dir
+            >>> import shutil
 
-            >>> output_dir = "tests/temp"
+            >>> output_dir = "pyhelpers_tutorial/downloads"
 
             >>> # Download a single file
-            >>> repo_url = 'https://github.com/mikeqfu/pyhelpers/blob/master/tests/data/dat.csv'
+            >>> repo_url = 'https://github.com/mikeqfu/pyhelpers/blob/master/README.md'
             >>> downloader = GitHubFileDownloader(repo_url, output_dir=output_dir)
 
             >>> downloader.download()
-            Downloaded to: "tests/temp/tests/data/dat.csv"
+            Downloaded to: "pyhelpers_tutorial/downloads/README.md"
             1
 
-            >>> # Download a directory
-            >>> repo_url = 'https://github.com/mikeqfu/pyhelpers/blob/master/tests/data'
-            >>> downloader = GitHubFileDownloader(repo_url, output_dir=output_dir)
-
-            >>> downloader.download()
-            Downloaded to: "tests/temp/tests/data/dat.7z"
-            Downloaded to: "tests/temp/tests/data/dat.csv"
-            Downloaded to: "tests/temp/tests/data/dat.feather"
-            Downloaded to: "tests/temp/tests/data/dat.gold.parquet"
-            Downloaded to: "tests/temp/tests/data/dat.gpkg"
-            Downloaded to: "tests/temp/tests/data/dat.joblib"
-            Downloaded to: "tests/temp/tests/data/dat.json"
-            Downloaded to: "tests/temp/tests/data/dat.npz"
-            Downloaded to: "tests/temp/tests/data/dat.ods"
-            Downloaded to: "tests/temp/tests/data/dat.parquet"
-            Downloaded to: "tests/temp/tests/data/dat.pickle"
-            Downloaded to: "tests/temp/tests/data/dat.pickle.bz2"
-            Downloaded to: "tests/temp/tests/data/dat.pickle.gz"
-            Downloaded to: "tests/temp/tests/data/dat.pickle.xz"
-            Downloaded to: "tests/temp/tests/data/dat.processed.pkl.xz"
-            Downloaded to: "tests/temp/tests/data/dat.txt"
-            Downloaded to: "tests/temp/tests/data/dat.xlsx"
-            Downloaded to: "tests/temp/tests/data/dat.zip"
-            18
-
-            >>> downloader = GitHubFileDownloader(
-            ...     repo_url, flatten_files=True, output_dir=output_dir)
-            >>> downloader.download()
-            Downloaded to: "tests/temp/dat.7z"
-            Downloaded to: "tests/temp/dat.csv"
-            Downloaded to: "tests/temp/dat.feather"
-            Downloaded to: "tests/temp/dat.gold.parquet"
-            Downloaded to: "tests/temp/dat.gpkg"
-            Downloaded to: "tests/temp/dat.joblib"
-            Downloaded to: "tests/temp/dat.json"
-            Downloaded to: "tests/temp/dat.npz"
-            Downloaded to: "tests/temp/dat.ods"
-            Downloaded to: "tests/temp/dat.parquet"
-            Downloaded to: "tests/temp/dat.pickle"
-            Downloaded to: "tests/temp/dat.pickle.bz2"
-            Downloaded to: "tests/temp/dat.pickle.gz"
-            Downloaded to: "tests/temp/dat.pickle.xz"
-            Downloaded to: "tests/temp/dat.processed.pkl.xz"
-            Downloaded to: "tests/temp/dat.txt"
-            Downloaded to: "tests/temp/dat.xlsx"
-            Downloaded to: "tests/temp/dat.zip"
-            18
-
-            >>> delete_dir(output_dir, verbose=True)
-            Confirm deletion of the directory "tests/temp/" (Not empty)?
-             [No]|Yes: yes
-            Deleting "tests/temp/" ... Done.
+            >>> shutil.rmtree(output_dir)
         """
 
         self.dir_out = ''
@@ -771,20 +720,25 @@ class GitHubFileDownloader:
         **Examples**::
 
             >>> from pyhelpers.ops import GitHubFileDownloader
+
             >>> main_page = 'https://github.com/mikeqfu'
-            >>> output_dir = "tests/temp"
-            >>> url = f'{main_page}/pyhelpers/blob/master/tests/data/dat.csv'
+            >>> output_dir = "pyhelpers_tutorial/downloads"
+            >>> url = f'{main_page}/pyhelpers/blob/master/README.md'
+
             >>> downloader = GitHubFileDownloader(url, output_dir=output_dir)
             >>> api_url, download_path = downloader.create_url(url)
             >>> api_url
-            'https://api.github.com/repos/mikeqfu/pyhelpers/contents/tests/data/dat.csv?ref=mas...
+            'https://api.github.com/repos/mikeqfu/pyhelpers/contents/README.md?ref=master'
+
             >>> download_path
-            'tests/data/dat.csv'
-            >>> url = f'{main_page}/smart-home-product-reviews-analysis/tree/master/demos'
+            'README.md'
+
+            >>> url = f'{main_page}/network-rail-track-fixity-layer/tree/master/demos'
             >>> downloader = GitHubFileDownloader(url, output_dir=output_dir)
             >>> api_url, download_path = downloader.create_url(url)
             >>> api_url
-            'https://api.github.com/repos/mikeqfu/smart-home-product-reviews-analysis/contents/...
+            'https://api.github.com/repos/mikeqfu/network-rail-track-fixity-layer/contents/demos?ref=master'
+
             >>> download_path
             'demos'
         """
@@ -926,29 +880,18 @@ class GitHubFileDownloader:
         **Examples**::
 
             >>> from pyhelpers.ops import GitHubFileDownloader
-            >>> from pyhelpers.dirs import delete_dir
+            >>> import shutil
             >>> import tempfile
+
             >>> test_output_dir = tempfile.mkdtemp()
-            >>> test_url = "https://github.com/mikeqfu/pyhelpers/blob/master/tests/data"
+            >>> test_url = "https://github.com/mikeqfu/pyhelpers/blob/master/README.md"
+
             >>> downloader = GitHubFileDownloader(test_url, output_dir=test_output_dir)
             >>> downloader.download()
-            Downloaded to: "<TEMP_DIR>/tests/data/csr_mat.npz"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.csv"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.feather"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.joblib"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.json"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.ods"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.pickle"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.pickle.bz2"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.pickle.gz"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.pickle.xz"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.txt"
-            Downloaded to: "<TEMP_DIR>/tests/data/dat.xlsx"
-            Downloaded to: "<TEMP_DIR>/tests/data/zipped.7z"
-            Downloaded to: "<TEMP_DIR>/tests/data/zipped.txt"
-            Downloaded to: "<TEMP_DIR>/tests/data/zipped.zip"
-            >>> delete_dir(test_output_dir, confirmation_required=False, verbose=True)
-            Deleting "<TEMP_DIR>/" ... Done.
+            Downloaded to: "<TEMP_DIR>/README.md"
+            1
+
+            >>> shutil.rmtree(test_output_dir)
         """
 
         # Update `api_url` if it is not specified
