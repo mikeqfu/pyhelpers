@@ -92,6 +92,9 @@ def test_find_similar_str():
     with pytest.raises(Exception):
         find_similar_str('anglia', lookup_list=lookup_lst, n=1, engine=str)
 
+    with pytest.raises(ValueError, match='Invalid engine'):
+        find_similar_str('anglia', lookup_list=lookup_lst, engine='fuzzywuzzy')
+
 
 if __name__ == '__main__':
     pytest.main()
