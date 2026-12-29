@@ -2,10 +2,11 @@
 Tests the :mod:`~pyhelpers.store.converters` submodule.
 """
 
-import importlib.resources
 import os
 import shutil
 import subprocess
+import zipfile
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -17,33 +18,77 @@ from pyhelpers.store.loaders import load_csv
 from tests.conftest import requires_pandoc
 
 
-def test_unzip(dat_dir, tmp_path, capfd):
-    path_to_zip_file_ = dat_dir / "dat.zip"
+def test_unzip(tmp_path, capfd):
+    path_to_zip_file = tmp_path / "dat.zip"
+    with zipfile.ZipFile(path_to_zip_file, mode='w') as archive:
+        archive.writestr("zipped.txt", "test")
 
-    with importlib.resources.as_file(path_to_zip_file_) as path_to_zip_file:
-        unzip(zip_file_path=path_to_zip_file, output_dir=tmp_path, verbose=True)
-        out, _ = capfd.readouterr()
-        assert f'Extracting {_format_display_path(_get_relative_path(path_to_zip_file))}' in out
-        assert f' to "{_normalize_path(tmp_path)}' in out and "Done." in out
+    output_dir = tmp_path / "extracted"
+    unzip(zip_file_path=path_to_zip_file, output_dir=output_dir, verbose=True)
+    out, _ = capfd.readouterr()
+    assert f'Extracting {_format_display_path(_get_relative_path(path_to_zip_file))}' in out
+    assert f' to "{_normalize_path(output_dir)}' in out and "Done." in out
+    assert (output_dir / "zipped.txt").read_text(encoding='utf-8') == "test"
+
+
+@pytest.mark.parametrize(('as_str', 'expected_type'), [(None, Path), (False, Path), (True, str)])
+def test_unzip_return_output_dir_type(tmp_path, as_str, expected_type):
+    path_to_zip_file = tmp_path / "dat.zip"
+    with zipfile.ZipFile(path_to_zip_file, mode='w') as archive:
+        archive.writestr("zipped.txt", "test")
+
+    kwargs = {} if as_str is None else {'as_str': as_str}
+    output_dir = unzip(path_to_zip_file, return_output_dir=True, **kwargs)
+
+    assert isinstance(output_dir, expected_type)
+    assert Path(output_dir, "zipped.txt").read_text(encoding='utf-8') == "test"
 
 
 @pytest.mark.parametrize('file_ext', [".zip", ".7z"])
 @pytest.mark.parametrize('verbose', [True, False])
-def test_seven_zip(dat_dir, file_ext, tmp_path, verbose, capfd):
-    # import tempfile, pathlib; tmp_path = pathlib.Path(tempfile.mkdtemp())
-    path_to_zip_file_ = dat_dir / f"dat{file_ext}"
+@pytest.mark.parametrize(('as_str', 'expected_type'), [(None, Path), (False, Path), (True, str)])
+def test_seven_zip(file_ext, tmp_path, verbose, as_str, expected_type, capfd):
+    seven_zip_exe = shutil.which("7z") or r"C:\Program Files\7-Zip\7z.exe"
+    if not os.path.isfile(seven_zip_exe):
+        pytest.skip("7-Zip executable is not installed")
 
-    with importlib.resources.as_file(path_to_zip_file_) as path_to_zip_file:
-        seven_zip(zip_file_path=path_to_zip_file, output_dir=tmp_path, verbose=verbose)
-        out, _ = capfd.readouterr()
-        if verbose:
-            assert "Everything is Ok" in out and "Done." in out
-        else:
-            assert (tmp_path / "zipped.txt").is_file()
+    source_dir = tmp_path / "source"
+    source_dir.mkdir()
+    (source_dir / "zipped.txt").write_text("test", encoding='utf-8')
+    path_to_archive = tmp_path / f"dat{file_ext}"
 
-        with pytest.raises(FileNotFoundError) as exc_info:
-            seven_zip(path_to_zip_file, tmp_path, raise_error=True, seven_zip_exe='one_zip.exe')
-            assert '"7-Zip" (https://www.7-zip.org/) is required' in exc_info.value
+    if file_ext == ".zip":
+        with zipfile.ZipFile(path_to_archive, mode='w') as archive:
+            archive.write(source_dir / "zipped.txt", arcname="zipped.txt")
+    else:
+        subprocess.run(
+            [seven_zip_exe, "a", str(path_to_archive), "zipped.txt"],
+            cwd=source_dir,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+    output_dir = tmp_path / "extracted"
+    kwargs = {} if as_str is None else {'as_str': as_str}
+    returned_output_dir = seven_zip(
+        zip_file_path=path_to_archive,
+        output_dir=output_dir,
+        return_output_dir=True,
+        verbose=verbose,
+        seven_zip_exe=seven_zip_exe,
+        **kwargs,
+    )
+    assert isinstance(returned_output_dir, expected_type)
+    assert returned_output_dir == (str(output_dir) if as_str else output_dir)
+    out, _ = capfd.readouterr()
+    if verbose:
+        assert "Everything is Ok" in out and "Done." in out
+    assert (output_dir / "zipped.txt").read_text(encoding='utf-8') == "test"
+
+    with pytest.raises(FileNotFoundError) as exc_info:
+        seven_zip(path_to_archive, output_dir, raise_error=True, seven_zip_exe='one_zip.exe')
+    assert '"7-Zip" (https://www.7-zip.org/) is required' in str(exc_info.value)
 
 
 @requires_pandoc
@@ -118,12 +163,12 @@ def test_markdown_to_rst(engine, tmp_path, capfd):
     'xlsx2csv'
 ])
 @pytest.mark.parametrize('header', [0, None])
-def test_xlsx_to_csv(dat_dir, engine, header, capfd):
+def test_xlsx_to_csv(store_data_dir, engine, header, capfd):
     """
     Integration test verifying end-to-end conversion and DataFrame equality.
 
-    :param dat_dir: Pytest fixture providing access to the test data directory.
-    :type dat_dir: pathlib.Path
+    :param store_data_dir: Pytest fixture providing access to generated test files.
+    :type store_data_dir: pathlib.Path
     :param engine: Conversion engine to test, either ``'xlsx2csv'`` or ``None``.
     :type engine: str | None
     :param header: Row number to use as column names, or ``None``.
@@ -134,56 +179,55 @@ def test_xlsx_to_csv(dat_dir, engine, header, capfd):
     :rtype: None
     """
 
-    test_xlsx_path_ = dat_dir / "dat.xlsx"
+    test_xlsx_path_ = store_data_dir / "dat.xlsx"
 
-    with importlib.resources.as_file(test_xlsx_path_) as test_xlsx_path:
-        with pytest.raises(Exception):
-            _ = xlsx_to_csv(
-                test_xlsx_path / "123",
-                engine=engine,
-                sheet_name=None,
-                raise_error=True
-            )
+    with pytest.raises(Exception):
+        _ = xlsx_to_csv(
+            test_xlsx_path_ / "123",
+            engine=engine,
+            sheet_name=None,
+            raise_error=True
+        )
 
-        temp_csv = xlsx_to_csv(test_xlsx_path, engine=engine, verbose=True)
+    temp_csv = xlsx_to_csv(test_xlsx_path_, engine=engine, verbose=True)
+    out, _ = capfd.readouterr()
+    assert out.startswith("Converting") and "Done." in out
+
+    if engine is None:
+        temp_csv_ = xlsx_to_csv(
+            test_xlsx_path_, temp_csv, if_exists='replace', engine=engine, verbose=True
+        )
         out, _ = capfd.readouterr()
         assert out.startswith("Converting") and "Done." in out
+        assert temp_csv_ == temp_csv
 
-        if engine is None:
-            temp_csv_ = xlsx_to_csv(
-                test_xlsx_path, temp_csv, if_exists='replace', engine=engine, verbose=True
-            )
-            out, _ = capfd.readouterr()
-            assert out.startswith("Converting") and "Done." in out
-            assert temp_csv_ == temp_csv
+        _ = xlsx_to_csv(test_xlsx_path_, "", if_exists='pass', engine=engine, verbose=True)
+        out, _ = capfd.readouterr()
+        assert out.startswith("Converting") and "Canceled." in out
 
-            _ = xlsx_to_csv(test_xlsx_path, "", if_exists='pass', engine=engine, verbose=True)
-            out, _ = capfd.readouterr()
-            assert out.startswith("Converting") and "Canceled." in out
+    data: pd.DataFrame = load_csv(temp_csv, index_col=0, header=header)
 
-        data: pd.DataFrame = load_csv(temp_csv, index_col=0, header=header)
+    if header is None:
+        data.columns = data.iloc[0]
+        data = data[1:]
+        data.index.name = data.columns.name
+        data.columns.name = None
 
-        if header is None:
-            data.columns = data.iloc[0]
-            data = data[1:]
-            data.index.name = data.columns.name
-            data.columns.name = None
+    assert data.astype(float).round(4).equals(example_dataframe().astype(float).round(4))
 
-        assert data.astype(float).round(4).equals(example_dataframe().astype(float).round(4))
-
-        if engine is None:
-            os.remove(temp_csv)
+    if engine is None:
+        os.remove(temp_csv)
 
 
-def test_xlsx_to_csv_mocked(dat_dir, tmp_path, capfd, mocker):
+def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     """
     Test edge cases, failure states and exception handling in xlsx_to_csv.
 
     This unit test mocks subprocess.run to safely exercise path resolution,
     return code evaluation and exception catching across all operating systems.
 
-    :param dat_dir: Pytest fixture providing access to the test data directory.
-    :type dat_dir: pathlib.Path
+    :param store_data_dir: Pytest fixture providing access to generated test files.
+    :type store_data_dir: pathlib.Path
     :param tmp_path: Pytest fixture providing a temporary directory path.
     :type tmp_path: pathlib.Path
     :param capfd: Pytest fixture capturing standard stdout and stderr streams.
@@ -194,7 +238,7 @@ def test_xlsx_to_csv_mocked(dat_dir, tmp_path, capfd, mocker):
     :rtype: None
     """
 
-    test_xlsx_path = dat_dir / "dat.xlsx"
+    test_xlsx_path = store_data_dir / "dat.xlsx"
 
     # Mock subprocess.run so _xlsx_to_csv executes its internal lines safely
     completed_process = subprocess.CompletedProcess(args=[], returncode=0)
