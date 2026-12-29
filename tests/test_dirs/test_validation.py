@@ -3,16 +3,10 @@ Tests the :mod:`~pyhelpers.dirs.validation` submodule.
 """
 
 import os
-from pathlib import Path
 
 import pytest
 
 from pyhelpers.dirs.validation import check_files_exist, is_dir_path, validate_filename
-
-
-@pytest.fixture(scope='module')
-def test_dirname():
-    return Path(__file__).resolve().parents[1] / "data"
 
 
 def test_is_dir_path():
@@ -39,9 +33,12 @@ def test_validate_filename(tmp_path):
     assert os.path.splitext(temp_pathname_2)[0].endswith('(2)')
 
 
-def test_check_files_exist(test_dirname, capfd):
-    assert check_files_exist(["dat.csv", "dat.txt"], test_dirname)
-    rslt = check_files_exist(["dat.csv", "dat.txt", "dat_0.txt"], test_dirname, verbose=True)
+def test_check_files_exist(tmp_path, capfd):
+    (tmp_path / "dat.csv").write_text("csv", encoding='utf-8')
+    (tmp_path / "dat.txt").write_text("text", encoding='utf-8')
+
+    assert check_files_exist(["dat.csv", "dat.txt"], tmp_path)
+    rslt = check_files_exist(["dat.csv", "dat.txt", "dat_0.txt"], tmp_path, verbose=True)
     out, _ = capfd.readouterr()
     assert rslt is False
     assert "Error: Required files are not satisfied, missing files are: ['dat_0.txt']" in out
