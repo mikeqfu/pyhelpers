@@ -63,20 +63,24 @@ def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False
         >>> from pyhelpers.dirs import cd, delete_dir
         >>> import zipfile
 
+        >>> # Set the output directory for the example.
         >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
 
         >>> zip_file_path = example_output_dir / "sample.zip"
         >>> with zipfile.ZipFile(zip_file_path, mode='w') as archive:
         ...     archive.writestr("zipped.txt", "test")
 
-        >>> output_dir_1 = unzip(zip_file_path, return_output_dir=True)
+        >>> output_dir_1 = unzip(zip_file_path, return_output_dir=True, verbose=True)
+        Extracting "pyhelpers_tutorial/data/sample.zip" to "pyhelpers_tutorial/data/sample/" .....
         >>> (output_dir_1 / "zipped.txt").read_text(encoding='utf-8')
         'test'
 
         >>> output_dir_2 = example_output_dir / "alternate"
         >>> output_dir_2 = unzip(
-        ...     zip_file_path, output_dir=output_dir_2, return_output_dir=True, as_str=True
+        ...     zip_file_path, output_dir=output_dir_2, return_output_dir=True,
+        ...     as_str=True, verbose=True
         ... )
+        Extracting "pyhelpers_tutorial/data/sample.zip" to "pyhelpers_tutorial/data/alternate/"...
         >>> Path(output_dir_2, "zipped.txt").read_text(encoding='utf-8')
         'test'
 
@@ -153,6 +157,7 @@ def seven_zip(zip_file_path, output_dir=None, mode='aoa', return_output_dir=Fals
         >>> from pyhelpers.dirs import cd, delete_dir
         >>> import zipfile
 
+        >>> # Set the output directory for the example.
         >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
 
         >>> zip_file_path = example_output_dir / "sample.zip"
@@ -309,6 +314,7 @@ def markdown_to_rst(path_to_md, path_to_rst, reverse=False, engine=None, pandoc_
         >>> from pyhelpers.store import markdown_to_rst
         >>> from pyhelpers.dirs import cd, delete_dir
 
+        >>> # Set the output directory for the example.
         >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
 
         >>> md_file_path = cd(example_output_dir, "readme.md")
@@ -367,7 +373,7 @@ def markdown_to_rst(path_to_md, path_to_rst, reverse=False, engine=None, pandoc_
         _print_failure_message(e, "Error:", verbose=verbose, raise_error=raise_error)
 
 
-def _xlsx_to_csv_prep(path_to_xlsx, path_to_csv=None, vbscript=None):
+def _xlsx_to_csv_prep(path_to_xlsx, path_to_csv=None, vbscript=None, as_str=False):
     """
     Prepare the VBScript and CSV file paths for converting an Excel spreadsheet (*.xlsx*/*.xls*)
     to a `CSV <https://en.wikipedia.org/wiki/Comma-separated_values>`_ file.
@@ -384,24 +390,30 @@ def _xlsx_to_csv_prep(path_to_xlsx, path_to_csv=None, vbscript=None):
     :type path_to_csv: str | os.PathLike | None
     :param vbscript: The path to the VBScript used to convert *.xlsx*/*.xls* files to *.csv*;
         when ``vbscript=None``, the default script is used.
-    :type vbscript: str | None
+    :type vbscript: str | os.PathLike | None
+    :param as_str: Whether to return the CSV path as a string. If ``False``, returns a
+        ``pathlib.Path`` object. Defaults to ``False``.
+    :type as_str: bool
     :return: A tuple containing the VBScript path and the CSV file path.
-    :rtype: tuple[str, str]
+    :rtype: tuple[str, pathlib.Path | str]
     """
 
     if vbscript is None:
         vbscript_ = str(importlib.resources.files(__package__).joinpath("../data/xlsx2csv.vbs"))
     else:
-        vbscript_ = copy.copy(vbscript)
+        vbscript_ = os.fspath(copy.copy(vbscript))
 
     if path_to_csv is None:
         temp_file = tempfile.NamedTemporaryFile(suffix=".csv", delete=False)
-        csv_pathname = temp_file.name
+        csv_pathname = pathlib.Path(temp_file.name)
         temp_file.close()  # Close OS handle immediately to avoid resource leak warnings on GC
     elif path_to_csv == "":
-        csv_pathname = str(path_to_xlsx).replace(".xlsx", ".csv")
+        csv_pathname = pathlib.Path(os.fspath(path_to_xlsx).replace(".xlsx", ".csv"))
     else:
-        csv_pathname = copy.copy(path_to_csv)
+        csv_pathname = pathlib.Path(copy.copy(path_to_csv))
+
+    if as_str:
+        csv_pathname = os.fspath(csv_pathname)
 
     return vbscript_, csv_pathname
 
@@ -415,15 +427,15 @@ def _xlsx_to_csv(xlsx_pathname, csv_pathname, sheet_name='1', vbscript=None):
     Reference: https://stackoverflow.com/questions/1858195/.
 
     :param xlsx_pathname: The path to the `Microsoft Excel`_ spreadsheet (.xlsx or .xls format).
-    :type xlsx_pathname: str
+    :type xlsx_pathname: str | os.PathLike
     :param csv_pathname: The path to the CSV file.
-    :type csv_pathname: str | None
+    :type csv_pathname: str | os.PathLike
     :param sheet_name: The name of the worksheet to convert in the `Microsoft Excel`_ file;
         defaults to ``'1'``.
     :type sheet_name: str
     :param vbscript: The path to the VBScript used to convert Excel spreadsheets to CSV files;
         if ``None`` (default), the default script is used.
-    :type vbscript: str | None
+    :type vbscript: str | os.PathLike | None
     :return: The result code from running the VBScript.
     :rtype: int
 
@@ -431,7 +443,10 @@ def _xlsx_to_csv(xlsx_pathname, csv_pathname, sheet_name='1', vbscript=None):
     .. _`CSV`: https://en.wikipedia.org/wiki/Comma-separated_values
     """
 
-    command_args = ["cscript.exe", "//Nologo", vbscript, xlsx_pathname, csv_pathname, sheet_name]
+    command_args = [
+        "cscript.exe", "//Nologo", os.fspath(vbscript), os.fspath(xlsx_pathname),
+        os.fspath(csv_pathname), sheet_name
+    ]
     if os.name == 'posix':
         command_args = ["wine"] + command_args
 
@@ -442,7 +457,8 @@ def _xlsx_to_csv(xlsx_pathname, csv_pathname, sheet_name='1', vbscript=None):
 
 
 def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace', vbscript=None,
-                sheet_name='1', ret_null=False, verbose=False, raise_error=False, **kwargs):
+                sheet_name='1', ret_null=False, verbose=False, raise_error=False, as_str=False,
+                **kwargs):
     # noinspection PyUnresolvedReferences
     """
     Convert a `Microsoft Excel`_ spreadsheet to a `CSV`_ file.
@@ -470,7 +486,7 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
     :type if_exists: str
     :param vbscript: The path of the VBScript used for converting *.xlsx*/*.xls* to *.csv*;
         defaults to ``None``.
-    :type vbscript: str | None
+    :type vbscript: str | os.PathLike | None
     :param sheet_name: The name of the target worksheet in the given Excel file;
         defaults to ``'1'``.
     :type sheet_name: str
@@ -481,11 +497,15 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
     :type verbose: bool | int
     :param raise_error: Whether to raise the provided exception;
         if ``raise_error=False`` (default), the error will be suppressed.
+    :param as_str: Whether to return the CSV path as a string when a path is returned. If ``False``,
+        returns a ``pathlib.Path`` object. Defaults to ``False``. This parameter does not affect the
+        ``io.StringIO()`` buffer returned when ``engine='xlsx2csv'``.
+    :type as_str: bool
     :param kwargs: [Optional] Additional parameters for the function `xlsx2csv.Xlsx2csv()`_
         (if ``engine='xlsx2csv'``).
     :return: The path of the generated CSV file or ``None`` when ``engine=None``;
         an `io.StringIO()`_ buffer when ``engine='xlsx2csv'``.
-    :rtype: str | _io.StringIO | None
+    :rtype: pathlib.Path | str | _io.StringIO | None
 
     .. _`Microsoft Excel`:
         https://en.wikipedia.org/wiki/Microsoft_Excel
@@ -507,28 +527,27 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
         >>> from pyhelpers.store import xlsx_to_csv, load_csv, save_spreadsheet
         >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
-        >>> import os
 
+        >>> # Set the output directory for the example.
         >>> example_output_dir = cd("pyhelpers_tutorial", "data")
         >>> path_to_test_xlsx = cd(example_output_dir, "dat.xlsx")
-        >>> save_spreadsheet(
-        ...     example_dataframe(), path_to_test_xlsx, index=True, verbose=True)
-        Saving "dat.xlsx" to "./pyhelpers_tutorial/data/" ... Done.
+        >>> save_spreadsheet(example_dataframe(), path_to_test_xlsx, index=True, verbose=True)
+        Saving "dat.xlsx" to "pyhelpers_tutorial/data/" ... Done.
 
         >>> path_to_temp_csv = xlsx_to_csv(path_to_test_xlsx, verbose=True)
         Converting "pyhelpers_tutorial/data/dat.xlsx" to a (temporary) CSV file ... Done.
 
-        >>> os.path.isfile(path_to_temp_csv)
+        >>> path_to_temp_csv.is_file()
         True
 
         >>> data = load_csv(path_to_temp_csv, index_col=0)
         >>> data
-                     Longitude    Latitude
+                    Longitude   Latitude
         City
-        London      -0.1276474  51.5073219
-        Birmingham  -1.9026911  52.4796992
-        Manchester  -2.2451148  53.4794892
-        Leeds       -1.5437941  53.7974185
+        London      -0.127647  51.507322
+        Birmingham  -1.902691  52.479699
+        Manchester  -2.245115  53.479489
+        Leeds       -1.543794  53.797418
 
         >>> # Set `engine='xlsx2csv'`
         >>> temp_csv_buffer = xlsx_to_csv(path_to_test_xlsx, engine='xlsx2csv', verbose=True)
@@ -548,7 +567,7 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
         True
 
         >>> # Remove the temporary CSV file
-        >>> os.remove(path_to_temp_csv)
+        >>> path_to_temp_csv.unlink()
         >>> # Remove the generated tutorial directory.
         >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
         Deleting "pyhelpers_tutorial/" ... Done.
@@ -561,7 +580,8 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
     try:
         if engine is None:
             vbscript_, csv_pathname = _xlsx_to_csv_prep(
-                path_to_xlsx=path_to_xlsx, path_to_csv=path_to_csv, vbscript=vbscript)
+                path_to_xlsx=path_to_xlsx, path_to_csv=path_to_csv, vbscript=vbscript,
+                as_str=as_str)
 
             if os.path.exists(csv_pathname):
                 if if_exists == 'replace':
@@ -572,8 +592,11 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
                     return csv_pathname
 
             ret_code = _xlsx_to_csv(
-                xlsx_pathname=path_to_xlsx, csv_pathname=csv_pathname, sheet_name=sheet_name,
-                vbscript=vbscript_)
+                xlsx_pathname=path_to_xlsx,
+                csv_pathname=csv_pathname,
+                sheet_name=sheet_name,
+                vbscript=vbscript_
+            )
 
             if verbose:
                 print("Done." if ret_code == 0 else "Failed.")
