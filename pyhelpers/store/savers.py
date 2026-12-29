@@ -634,6 +634,7 @@ def save_json(data, path_to_file, engine=None, verbose=False, print_kwargs=None,
 
 @_lazy_check_dependencies('joblib')
 def save_joblib(data, path_to_file, verbose=False, print_kwargs=None, raise_error=False, **kwargs):
+    # noinspection GrazieInspection
     """
     Save data to a `Joblib <https://pypi.org/project/joblib/>`_ file.
 
@@ -658,7 +659,9 @@ def save_joblib(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
         >>> from pyhelpers.store import save_joblib
         >>> from pyhelpers.dirs import cd
         >>> from pyhelpers._cache import example_dataframe
+
         >>> joblib_pathname = cd("tests", "data", "dat.joblib")
+
         >>> # Example 1:
         >>> joblib_dat = example_dataframe().to_numpy()
         >>> joblib_dat
@@ -668,9 +671,11 @@ def save_joblib(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
                [-1.5437941, 53.7974185]])
         >>> save_joblib(joblib_dat, joblib_pathname, verbose=True)
         Saving "dat.joblib" to "./tests/data/" ... Done.
+
         >>> # Example 2:
         >>> import numpy as np
         >>> from sklearn.linear_model import LinearRegression
+
         >>> np.random.seed(0)
         >>> x = example_dataframe().to_numpy()
         >>> y = np.random.rand(*x.shape)
@@ -957,7 +962,7 @@ def save_geopackage(data, path_to_file, driver='GPKG', layer_name=None, mode='w'
 
 def save_svg_as_emf(path_to_svg, path_to_emf, inkscape_exe=None, verbose=False, print_kwargs=None,
                     raise_error=False):
-    # noinspection PyShadowingNames,PyUnresolvedReferences
+    # noinspection PyShadowingNames,PyUnresolvedReferences,GrazieStyle
     """
     Save a `SVG <https://en.wikipedia.org/wiki/Scalable_Vector_Graphics>`_ file (.svg) as
     a `EMF <https://en.wikipedia.org/wiki/Windows_Metafile#EMF>`_ file (.emf)
@@ -1184,7 +1189,7 @@ def save_fig(path_to_file, dpi=None, conv_svg_to_emf=False, verbose=False, print
 
 def save_figure(data, path_to_file, conv_svg_to_emf=False, verbose=False, print_kwargs=None,
                 raise_error=False, **kwargs):
-    # noinspection PyShadowingNames,PyUnresolvedReferences
+    # noinspection PyUnresolvedReferences,GrazieInspection
     """
     Save a figure object to a file in a supported format (with the figure object specified).
 
@@ -1535,7 +1540,7 @@ def save_data(data, path_to_file, verbose=False, print_kwargs=None, show_warning
         :func:`~pyhelpers.store.save_parquet`,
         :func:`~pyhelpers.store.save_geopackage`,
         :func:`~pyhelpers.store.save_figure` or
-        :func:`~pyhelpers.store.save_web_page_as_pdf`.
+        :func:`~pyhelpers.store.save_html_as_pdf`.
 
     .. _`CSV`: https://en.wikipedia.org/wiki/Comma-separated_values
     .. _`Pickle`: https://docs.python.org/3/library/pickle.html
