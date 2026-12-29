@@ -691,5 +691,4 @@ class CrossRefOrcid:
                 print("Done.")
 
         except Exception as e:
-            # noinspection PyUnboundLocalVariable
             _print_failure_message(e, "Failed. Error:", verbose=verbose, raise_error=raise_error)

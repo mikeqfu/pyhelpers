@@ -364,7 +364,7 @@ def get_user_agent_string(fancy=None, **kwargs):
         from a randomly-selected browser among all available options.
     :type fancy: None | str
     :param kwargs: [Optional] Additional parameters for the function
-        :func:`~pyhelpers.ops.get_user_agent_strings`.
+        :func:`~pyhelpers.ops.load_user_agent_strings`.
     :return: A user-agent string for the specified browser.
     :rtype: str
 

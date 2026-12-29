@@ -158,7 +158,6 @@ def add_sql_query_condition(sql_query, add_table_name=None, **kwargs):
 
 
 def get_adaptive_index_dtypes(data, index=False, dtype=None, max_len=255, verbose=False):
-    # noinspection PyShadowingNames
     """
     Generates SQLAlchemy types for MSSQL compatibility, specifically for indices.
 

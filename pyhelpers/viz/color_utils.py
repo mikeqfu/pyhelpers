@@ -8,7 +8,7 @@ from .._cache import _check_dependencies
 
 
 def cmap_discretization(cmap, n_colors):
-    # noinspection PyShadowingNames
+    # noinspection PyShadowingNames,GrazieInspection,GrazieStyle
     """
     Creates a discrete colormap based on the input.
 
@@ -81,6 +81,7 @@ def cmap_discretization(cmap, n_colors):
 
 
 def color_bar_index(cmap, n_colors, labels=None, **kwargs):
+    # noinspection GrazieStyle
     """
     Creates a color bar with correctly aligned labels.
 

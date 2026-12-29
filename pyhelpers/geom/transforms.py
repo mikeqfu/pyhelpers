@@ -114,6 +114,7 @@ def get_point_coordinates(pt):
 
 
 def get_coordinates_as_array(geom_obj, unique=False, dtype=None):
+    # noinspection GrazieInspection,GrazieStyle
     """
     Retrieves an array of coordinates from the input geometry object.
 
@@ -133,6 +134,7 @@ def get_coordinates_as_array(geom_obj, unique=False, dtype=None):
         >>> from pyhelpers._cache import example_dataframe
         >>> from shapely.geometry import Polygon, MultiPoint, MultiPolygon, GeometryCollection
         >>> from numpy import array_equal
+
         >>> example_df = example_dataframe()
         >>> example_df
                     Longitude   Latitude
@@ -486,7 +488,6 @@ def drop_axis(geom, axis='z', as_array=False):
 
 
 def project_point_to_line(point, line, drop_dimension=None):
-    # noinspection PyUnresolvedReferences
     """
     Finds the projected point from a given point to a line.
 
