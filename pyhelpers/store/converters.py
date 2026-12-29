@@ -23,7 +23,7 @@ from .._cache import _check_dependencies, _find_file_path, _format_display_path,
 # ==================================================================================================
 
 def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False, raise_error=False,
-          **kwargs):
+          as_str=False, **kwargs):
     # noinspection shadowing-names
     """
     Unzip data from a `Zip
@@ -37,15 +37,21 @@ def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False
     :param zip_file_path: Path where the Zip file is saved.
     :type zip_file_path: str | pathlib.Path | os.PathLike
     :param output_dir: Directory where extracted data will be saved. Defaults to ``None``.
-    :type output_dir: str | pathlib.Path | None
-    :param return_output_dir: Whether to return the path to the output directory.
-        Defaults to ``False``.
+    :type output_dir: str | pathlib.Path | os.PathLike | None
+    :param return_output_dir: Whether to return the path to the output directory after successful
+        extraction. Defaults to ``False``.
     :type return_output_dir: bool
+    :param as_str: Whether to return the output directory as a string. If ``False``, returns a
+        ``pathlib.Path`` object. Only applies when ``return_output_dir=True``. Defaults to ``False``.
+    :type as_str: bool
     :param verbose: Whether to print relevant information to the console. Defaults to ``False``.
     :type verbose: bool | int
     :param raise_error: Whether to raise an exception on failure. Defaults to ``False``.
     :type raise_error: bool
     :param kwargs: [Optional] Additional parameters for the method `zipfile.ZipFile.extractall()`_.
+    :return: The output directory if ``return_output_dir=True`` and extraction succeeds;
+        otherwise, ``None``.
+    :rtype: pathlib.Path | str | None
 
     .. _`zipfile.ZipFile.extractall()`:
         https://docs.python.org/3/library/zipfile.html#zipfile.ZipFile.extractall
@@ -53,35 +59,28 @@ def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False
     **Examples**::
 
         >>> from pyhelpers.store import unzip
-        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pathlib import Path
+        >>> import shutil
+        >>> import tempfile
+        >>> import zipfile
 
-        >>> zip_file_path = cd("tests/data", "dat.zip")
-        >>> unzip(zip_file_path, verbose=True)
-        Extracting "tests/data/dat.zip" to "tests/data/dat/" ... Done.
+        >>> temp_dir = Path(tempfile.mkdtemp())
+        >>> zip_file_path = temp_dir / "sample.zip"
+        >>> with zipfile.ZipFile(zip_file_path, mode='w') as archive:
+        ...     archive.writestr("zipped.txt", "test")
 
-        >>> output_dir_1 = cd("tests/data", "dat")
-        >>> out_file_pathname = cd(output_dir_1, "zipped.txt")
-        >>> with open(out_file_pathname) as f:
-        ...     print(f.read())
-        test
+        >>> output_dir_1 = unzip(zip_file_path, return_output_dir=True)
+        >>> (output_dir_1 / "zipped.txt").read_text(encoding='utf-8')
+        'test'
 
-        >>> output_dir_2 = cd("tests/data", "dat_alt")
-        >>> unzip(zip_file_path, output_dir=output_dir_2, verbose=True)
-        Extracting "tests/data/dat.zip" to "tests/data/dat_alt/" ... Done.
-        >>> out_file_pathname = cd(output_dir_2, "zipped.txt")
-        >>> with open(out_file_pathname) as f:
-        ...     print(f.read())
-        test
+        >>> output_dir_2 = temp_dir / "alternate"
+        >>> output_dir_2 = unzip(
+        ...     zip_file_path, output_dir=output_dir_2, return_output_dir=True, as_str=True
+        ... )
+        >>> Path(output_dir_2, "zipped.txt").read_text(encoding='utf-8')
+        'test'
 
-        >>> # Delete the directories "tests/data/dat/" and "tests/data/dat_alt/"
-        >>> delete_dir([output_dir_1, output_dir_2], verbose=True)
-        Confirm deletion of the following directories:
-          "tests/data/dat/" (Not empty)
-          "tests/data/dat_alt/" (Not empty)
-        ? [No]|Yes: yes
-        Deleting:
-          "tests/data/dat/" ... Done.
-          "tests/data/dat_alt/" ... Done.
+        >>> shutil.rmtree(temp_dir)
     """
 
     if output_dir is None:
@@ -105,14 +104,14 @@ def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False
             print("Done.")
 
         if return_output_dir:
-            return output_dir_
+            return output_dir_ if as_str else pathlib.Path(output_dir_)
 
     except Exception as e:
         _print_failure_message(e=e, prefix="Failed.", verbose=verbose, raise_error=raise_error)
 
 
 def seven_zip(zip_file_path, output_dir=None, mode='aoa', return_output_dir=False, verbose=False,
-              raise_error=False, seven_zip_exe=None):
+              raise_error=False, seven_zip_exe=None, as_str=False):
     # noinspection PyShadowingNames
     """
     Extract data from a compressed file using `7-Zip <https://www.7-zip.org/>`_.
@@ -124,72 +123,48 @@ def seven_zip(zip_file_path, output_dir=None, mode='aoa', return_output_dir=Fals
     :param zip_file_path: Path where the compressed file is saved.
     :type zip_file_path: str | pathlib.Path | os.PathLike
     :param output_dir: Directory where extracted data will be saved. Defaults to ``None``.
-    :type output_dir: str | pathlib.Path | None
+    :type output_dir: str | pathlib.Path | os.PathLike | None
     :param mode: Extraction mode flag passed to 7-Zip. Defaults to ``'aoa'``.
     :type mode: str
-    :param return_output_dir: Whether to return the path to the output directory. Defaults to ``False``.
+    :param return_output_dir: Whether to return the path to the output directory after successful
+        extraction. Defaults to ``False``.
     :type return_output_dir: bool
+    :param as_str: Whether to return the output directory as a string. If ``False``, returns a
+        ``pathlib.Path`` object. Only applies when ``return_output_dir=True``. Defaults to ``False``.
+    :type as_str: bool
     :param verbose: Whether to print relevant information to the console. Defaults to ``False``.
     :type verbose: bool | int
     :param raise_error: Whether to raise an exception on failure. Defaults to ``False``.
     :type raise_error: bool
-    :param seven_zip_exe: Path to the 7-Zip executable (e.g. "*7z.exe*"). Defaults to ``None``.
-    :type seven_zip_exe: str | pathlib.Path | None
-    :param seven_zip_exe: The path to the executable "*7z.exe*";
-        If ``seven_zip_exe=None`` (default), the default installation path will be used, e.g.
-        "*C:\\\\Program Files\\\\7-Zip\\\\7z.exe*" (on Windows).
-    :type seven_zip_exe: str | None
+    :param seven_zip_exe: Path to the 7-Zip executable (e.g. "*7z.exe*"). If ``None``, the default
+        installation path is used, e.g. "*C:\\Program Files\\7-Zip\\7z.exe*" (on Windows).
+        Defaults to ``None``.
+    :type seven_zip_exe: str | pathlib.Path | os.PathLike | None
+    :return: The output directory if ``return_output_dir=True`` and extraction succeeds;
+        otherwise, ``None``.
+    :rtype: pathlib.Path | str | None
 
     **Examples**::
 
         >>> from pyhelpers.store import seven_zip
-        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pathlib import Path
+        >>> import shutil
+        >>> import tempfile
+        >>> import zipfile
 
-        >>> zip_file_path = cd("tests", "data", "dat.zip")
-        >>> seven_zip(zip_file_path, verbose=True)
-        7-Zip 26.01 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-04-27
-        Scanning the drive for archives:
-        1 file, 158 bytes (1 KiB)
-        Extracting archive: .\\tests\\data\\dat.zip
-        --
-        Path = .\\tests\\data\\dat.zip
-        Type = zip
-        Physical Size = 158
-        Everything is Ok
-        Size:       4
-        Compressed: 158
-        Done.
+        >>> temp_dir = Path(tempfile.mkdtemp())
+        >>> zip_file_path = temp_dir / "sample.zip"
+        >>> with zipfile.ZipFile(zip_file_path, mode='w') as archive:
+        ...     archive.writestr("zipped.txt", "test")
+        >>> output_dir = seven_zip(zip_file_path, return_output_dir=True)
+        >>> (output_dir / "zipped.txt").read_text(encoding='utf-8')
+        'test'
 
-        >>> output_dir_1 = cd("tests/data", "dat")
-        >>> out_file_path = cd(output_dir_1, "zipped.txt")
-        >>> with open(out_file_path) as f:
-        ...     print(f.read())
-        test
+        >>> output_dir_str = seven_zip(zip_file_path, return_output_dir=True, as_str=True)
+        >>> Path(output_dir_str, "zipped.txt").read_text(encoding='utf-8')
+        'test'
 
-        >>> output_dir_2 = cd("tests", "data", "dat_alt")
-        >>> seven_zip(zip_file_path, output_dir=output_dir_2, verbose=True)
-        >>> out_file_path = cd("tests/data/dat_alt", "zipped.txt")
-        >>> with open(out_file_path) as f:
-        ...     print(f.read())
-        test
-
-        >>> # Extract a .7z file
-        >>> zip_file_path = cd("tests", "data", "dat.7z")
-        >>> seven_zip(zip_file_path, output_dir=output_dir_2)
-        >>> out_file_path = cd("tests/data/dat", "zipped.txt")
-        >>> with open(out_file_path) as f:
-        ...     print(f.read())
-        test
-
-        >>> # Delete the directories "tests/data/dat/" and "tests/data/dat_alt/"
-        >>> delete_dir([output_dir_1, output_dir_2], verbose=True)
-        Confirm deletion of the following directories:
-          "tests/data/dat/" (Not empty)
-          "tests/data/dat_alt/" (Not empty)
-        ? [No]|Yes: yes
-        Deleting:
-          "tests/data/dat/" ... Done.
-          "tests/data/dat_alt/" ... Done.
+        >>> shutil.rmtree(temp_dir)
     """
 
     zf_path = os.fspath(zip_file_path)
@@ -220,7 +195,7 @@ def seven_zip(zip_file_path, output_dir=None, mode='aoa', return_output_dir=Fals
                 print("\nDone." if rslt.returncode == 0 else "\nFailed.")
 
             if return_output_dir:
-                return output_dir
+                return output_dir if as_str else pathlib.Path(output_dir)
 
         except Exception as e:
             _print_failure_message(e, "Error:", verbose=verbose, raise_error=raise_error)
@@ -292,6 +267,7 @@ def _markdown_to_rst_by_pypandoc(abs_input_path, arg_t, abs_output_path, **kwarg
 
 def markdown_to_rst(path_to_md, path_to_rst, reverse=False, engine=None, pandoc_exe=None,
                     verbose=False, raise_error=False, **kwargs):
+    # noinspection GrazieInspection
     """
     Convert a `Markdown <https://daringfireball.net/projects/markdown/>`_ (.md) file to a
     `reStructuredText <https://docutils.readthedocs.io/en/sphinx-docs/user/rst/quickstart.html>`_
@@ -327,17 +303,16 @@ def markdown_to_rst(path_to_md, path_to_rst, reverse=False, engine=None, pandoc_
     **Examples**::
 
         >>> from pyhelpers.store import markdown_to_rst
-        >>> from pyhelpers.dirs import cd
+        >>> from pathlib import Path
+        >>> import tempfile
 
-        >>> dat_dir = cd("tests", "documents")
-        >>> path_to_md_file = cd(dat_dir, "readme.md")
-        >>> path_to_rst_file = cd(dat_dir, "readme.rst")
-
-        >>> markdown_to_rst(path_to_md_file, path_to_rst_file, verbose=True)
-        Converting "tests/documents/readme.md" to "tests/documents/readme.rst" ... Done.
-
-        >>> markdown_to_rst(path_to_md_file, path_to_rst_file, engine='pypandoc', verbose=True)
-        Updating "readme.rst" in "tests/documents/" ... Done.
+        >>> with tempfile.TemporaryDirectory() as temp_dir:
+        ...     temp_dir = Path(temp_dir)
+        ...     md_file_path = temp_dir / "readme.md"
+        ...     _ = md_file_path.write_text("# Example", encoding='utf-8')
+        ...     rst_file_path = temp_dir / "readme.rst"
+        ...     markdown_to_rst(md_file_path, rst_file_path, engine='pypandoc', verbose=True)
+        Converting "<temporary-dir-path>/readme.md" to "<temporary-dir-path>/readme.rst" ... Done.
     """
 
     exe_name = "pandoc"
@@ -525,9 +500,9 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
         >>> from pyhelpers.dirs import cd
         >>> import os
 
-        >>> path_to_test_xlsx = cd("tests", "data", "dat.xlsx")
+        >>> path_to_test_xlsx = cd("pyhelpers_tutorial", "data", "dat.xlsx")
         >>> path_to_temp_csv = xlsx_to_csv(path_to_test_xlsx, verbose=True)
-        Converting "tests/data/dat.xlsx" to a (temporary) CSV file ... Done.
+        Converting "pyhelpers_tutorial/data/dat.xlsx" to a (temporary) CSV file ... Done.
 
         >>> os.path.isfile(path_to_temp_csv)
         True
@@ -543,7 +518,7 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
 
         >>> # Set `engine='xlsx2csv'`
         >>> temp_csv_buffer = xlsx_to_csv(path_to_test_xlsx, engine='xlsx2csv', verbose=True)
-        Converting "tests/data/dat.xlsx" to a (temporary) CSV file ... Done.
+        Converting "pyhelpers_tutorial/data/dat.xlsx" to a (temporary) CSV file ... Done.
 
         >>> # import pandas as pd; data_ = pandas.read_csv(io_buffer, index_col=0)
         >>> data_ = load_csv(temp_csv_buffer, index_col=0)
