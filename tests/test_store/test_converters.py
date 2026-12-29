@@ -261,6 +261,28 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     assert "Done." in out
     assert mock_run.called
 
+    requested_csv_path = tmp_path / "output.csv"
+    for as_str in (False, True):
+        for path_to_csv in (None, '', requested_csv_path, str(requested_csv_path)):
+            if path_to_csv is None:
+                expected_path = tmp_path / "temp.csv"
+            elif path_to_csv == '':
+                expected_path = test_xlsx_path.with_suffix(".csv")
+            else:
+                expected_path = Path(path_to_csv)
+
+            returned_path = xlsx_to_csv(
+                test_xlsx_path, path_to_csv=path_to_csv, as_str=as_str, verbose=True
+            )
+            expected_result = str(expected_path) if as_str else expected_path
+
+            assert isinstance(returned_path, str if as_str else Path)
+            assert returned_path == expected_result
+            assert mock_run.call_args.args[0][-3:-1] == [
+                str(test_xlsx_path), str(expected_path)
+            ]
+            capfd.readouterr()
+
     # 2. Test VBScript failure branch (ret_code != 0)
     mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=1)
     res_fail = xlsx_to_csv(
