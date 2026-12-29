@@ -39,7 +39,7 @@ def euclidean_distance_between_texts(txt1, txt2):
 
 
 def cosine_similarity_between_texts(txt1, txt2, cosine_distance=False):
-    # noinspection PyShadowingNames
+    # noinspection PyShadowingNames,GrazieStyle
     """
     Calculates the cosine similarity between two sentences.
 
@@ -86,7 +86,7 @@ def cosine_similarity_between_texts(txt1, txt2, cosine_distance=False):
 
 
 def find_matched_str(input_str, lookup_list, use_regex=True):
-    # noinspection PyShadowingNames,SpellCheckingInspection
+    # noinspection SpellCheckingInspection
     """
     Finds all strings (in a sequence) that match a given string or regex pattern.
 
@@ -323,9 +323,7 @@ def find_similar_str(input_str, lookup_list, n=1, ignore_punctuation=True, engin
         ['Wessex', 'Western']
     """
 
-    methods = {'difflib', 'fuzzywuzzy', 'rapidfuzz', 'fuzz', None}
-    if not (engine in methods or callable(engine)):
-        raise ValueError(f"Invalid engine: {engine}. Valid options are {methods}.")
+    methods = {'difflib', 'rapidfuzz', 'fuzz', None}
 
     if engine in {'difflib', None}:
         sim_str = _find_str_by_difflib(
@@ -336,7 +334,10 @@ def find_similar_str(input_str, lookup_list, n=1, ignore_punctuation=True, engin
         sim_str = _find_str_by_rapidfuzz(
             input_str=input_str, lookup_list=lookup_list, n=n, **kwargs)
 
-    else:
+    elif callable(engine):
         sim_str = engine(input_str, lookup_list, **kwargs)
+
+    else:
+        raise ValueError(f"Invalid engine: {engine}. Valid options are {methods}.")
 
     return sim_str
