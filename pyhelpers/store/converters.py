@@ -24,7 +24,7 @@ from .._cache import _check_dependencies, _find_file_path, _format_display_path,
 
 def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False, raise_error=False,
           as_str=False, **kwargs):
-    # noinspection shadowing-names
+    # noinspection shadowing-names,unresolved-references
     """
     Unzip data from a `Zip
     <https://support.microsoft.com/en-gb/help/14200/windows-compress-uncompress-zip-files>`_
@@ -60,12 +60,12 @@ def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False
 
         >>> from pyhelpers.store import unzip
         >>> from pathlib import Path
-        >>> import shutil
-        >>> import tempfile
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> import zipfile
 
-        >>> temp_dir = Path(tempfile.mkdtemp())
-        >>> zip_file_path = temp_dir / "sample.zip"
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+
+        >>> zip_file_path = example_output_dir / "sample.zip"
         >>> with zipfile.ZipFile(zip_file_path, mode='w') as archive:
         ...     archive.writestr("zipped.txt", "test")
 
@@ -73,14 +73,16 @@ def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False
         >>> (output_dir_1 / "zipped.txt").read_text(encoding='utf-8')
         'test'
 
-        >>> output_dir_2 = temp_dir / "alternate"
+        >>> output_dir_2 = example_output_dir / "alternate"
         >>> output_dir_2 = unzip(
         ...     zip_file_path, output_dir=output_dir_2, return_output_dir=True, as_str=True
         ... )
         >>> Path(output_dir_2, "zipped.txt").read_text(encoding='utf-8')
         'test'
 
-        >>> shutil.rmtree(temp_dir)
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     if output_dir is None:
@@ -107,12 +109,12 @@ def unzip(zip_file_path, output_dir=None, return_output_dir=False, verbose=False
             return output_dir_ if as_str else pathlib.Path(output_dir_)
 
     except Exception as e:
-        _print_failure_message(e=e, prefix="Failed.", verbose=verbose, raise_error=raise_error)
+        _print_failure_message(e, "Failed.", verbose=verbose, raise_error=raise_error)
 
 
 def seven_zip(zip_file_path, output_dir=None, mode='aoa', return_output_dir=False, verbose=False,
               raise_error=False, seven_zip_exe=None, as_str=False):
-    # noinspection PyShadowingNames
+    # noinspection PyShadowingNames,unresolved-references
     """
     Extract data from a compressed file using `7-Zip <https://www.7-zip.org/>`_.
 
@@ -148,12 +150,12 @@ def seven_zip(zip_file_path, output_dir=None, mode='aoa', return_output_dir=Fals
 
         >>> from pyhelpers.store import seven_zip
         >>> from pathlib import Path
-        >>> import shutil
-        >>> import tempfile
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> import zipfile
 
-        >>> temp_dir = Path(tempfile.mkdtemp())
-        >>> zip_file_path = temp_dir / "sample.zip"
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+
+        >>> zip_file_path = example_output_dir / "sample.zip"
         >>> with zipfile.ZipFile(zip_file_path, mode='w') as archive:
         ...     archive.writestr("zipped.txt", "test")
         >>> output_dir = seven_zip(zip_file_path, return_output_dir=True)
@@ -164,7 +166,9 @@ def seven_zip(zip_file_path, output_dir=None, mode='aoa', return_output_dir=Fals
         >>> Path(output_dir_str, "zipped.txt").read_text(encoding='utf-8')
         'test'
 
-        >>> shutil.rmtree(temp_dir)
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     zf_path = os.fspath(zip_file_path)
@@ -267,7 +271,7 @@ def _markdown_to_rst_by_pypandoc(abs_input_path, arg_t, abs_output_path, **kwarg
 
 def markdown_to_rst(path_to_md, path_to_rst, reverse=False, engine=None, pandoc_exe=None,
                     verbose=False, raise_error=False, **kwargs):
-    # noinspection GrazieInspection
+    # noinspection GrazieInspection,unresolved-references
     """
     Convert a `Markdown <https://daringfireball.net/projects/markdown/>`_ (.md) file to a
     `reStructuredText <https://docutils.readthedocs.io/en/sphinx-docs/user/rst/quickstart.html>`_
@@ -303,16 +307,20 @@ def markdown_to_rst(path_to_md, path_to_rst, reverse=False, engine=None, pandoc_
     **Examples**::
 
         >>> from pyhelpers.store import markdown_to_rst
-        >>> from pathlib import Path
-        >>> import tempfile
+        >>> from pyhelpers.dirs import cd, delete_dir
 
-        >>> with tempfile.TemporaryDirectory() as temp_dir:
-        ...     temp_dir = Path(temp_dir)
-        ...     md_file_path = temp_dir / "readme.md"
-        ...     _ = md_file_path.write_text("# Example", encoding='utf-8')
-        ...     rst_file_path = temp_dir / "readme.rst"
-        ...     markdown_to_rst(md_file_path, rst_file_path, engine='pypandoc', verbose=True)
-        Converting "<temporary-dir-path>/readme.md" to "<temporary-dir-path>/readme.rst" ... Done.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+
+        >>> md_file_path = cd(example_output_dir, "readme.md")
+        >>> md_file_path.write_text("# Example", encoding='utf-8')
+
+        >>> rst_file_path = cd(example_output_dir, "readme.rst")
+        >>> markdown_to_rst(md_file_path, rst_file_path, engine='pypandoc', verbose=True)
+        Converting "pyhelpers_tutorial/data/readme.md" to "pyhelpers_tutorial/data/readme.rst" ...
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     exe_name = "pandoc"
@@ -356,7 +364,7 @@ def markdown_to_rst(path_to_md, path_to_rst, reverse=False, engine=None, pandoc_
                 print("Failed.")
 
     except Exception as e:
-        _print_failure_message(e=e, prefix="Error:", verbose=verbose, raise_error=raise_error)
+        _print_failure_message(e, "Error:", verbose=verbose, raise_error=raise_error)
 
 
 def _xlsx_to_csv_prep(path_to_xlsx, path_to_csv=None, vbscript=None):
@@ -496,11 +504,17 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
 
     **Examples**::
 
-        >>> from pyhelpers.store import xlsx_to_csv, load_csv
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.store import xlsx_to_csv, load_csv, save_spreadsheet
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
         >>> import os
 
-        >>> path_to_test_xlsx = cd("pyhelpers_tutorial", "data", "dat.xlsx")
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
+        >>> path_to_test_xlsx = cd(example_output_dir, "dat.xlsx")
+        >>> save_spreadsheet(
+        ...     example_dataframe(), path_to_test_xlsx, index=True, verbose=True)
+        Saving "dat.xlsx" to "./pyhelpers_tutorial/data/" ... Done.
+
         >>> path_to_temp_csv = xlsx_to_csv(path_to_test_xlsx, verbose=True)
         Converting "pyhelpers_tutorial/data/dat.xlsx" to a (temporary) CSV file ... Done.
 
@@ -535,6 +549,9 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
 
         >>> # Remove the temporary CSV file
         >>> os.remove(path_to_temp_csv)
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     if verbose:
@@ -579,4 +596,4 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
             return buffer
 
     except Exception as e:
-        _print_failure_message(e=e, prefix="Failed.", verbose=verbose, raise_error=raise_error)
+        _print_failure_message(e, "Failed.", verbose=verbose, raise_error=raise_error)
