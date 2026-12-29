@@ -11,24 +11,24 @@ from pyhelpers.dirs import format_display_path, get_relative_path, normalize_pat
 
 
 def test_normalize_path():
-    pathname = normalize_path("tests\\data\\dat.csv")
-    assert pathname == 'tests/data/dat.csv'
+    pathname = normalize_path("sample\\data\\example.csv")
+    assert pathname == 'sample/data/example.csv'
 
-    pathname = normalize_path("tests\\data\\dat.csv", prepend_dot=True)
-    assert pathname == './tests/data/dat.csv'
+    pathname = normalize_path("sample\\data\\example.csv", prepend_dot=True)
+    assert pathname == './sample/data/example.csv'
 
-    pathname = normalize_path("tests//data/dat.csv".encode('utf-8'))
-    assert pathname == 'tests/data/dat.csv'
+    pathname = normalize_path("sample//data/example.csv".encode('utf-8'))
+    assert pathname == 'sample/data/example.csv'
 
-    pathname = Path("tests\\data/dat.csv")
+    pathname = Path("sample\\data/example.csv")
     pathname_1 = normalize_path(pathname, sep=os.path.sep)
     pathname_2 = normalize_path(pathname, sep=os.path.sep, prepend_dot=True)
     if os.name == 'nt':
-        assert pathname_1 == 'tests\\data\\dat.csv'
-        assert pathname_2 == '.\\tests\\data\\dat.csv'
+        assert pathname_1 == 'sample\\data\\example.csv'
+        assert pathname_2 == '.\\sample\\data\\example.csv'
     else:
-        assert pathname_1 == 'tests/data/dat.csv'
-        assert pathname_2 == './tests/data/dat.csv'
+        assert pathname_1 == 'sample/data/example.csv'
+        assert pathname_2 == './sample/data/example.csv'
 
 
 def test_standardize_path():
