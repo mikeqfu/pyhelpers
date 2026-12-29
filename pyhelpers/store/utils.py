@@ -378,6 +378,7 @@ def _check_loading_path(path, verbose=False, msg_prefix="", state_verb="Loading"
 
 
 def _set_index(data, index_col=None):
+    # noinspection GrazieInspection,GrazieStyle
     """
     Set the index of a dataframe using column names or integer positions.
 
@@ -509,7 +510,7 @@ def _resolve_json_engine(func):
         bound_args = sig.bind_partial(*args, **kwargs)
 
         # Extract 'engine' from bound arguments or get the default value
-        engine = bound_args.arguments.get('engine', sig.parameters['engine'].default)
+        engine: str | None = bound_args.arguments.get('engine', sig.parameters['engine'].default)
 
         # Handle cases where default is inspect.Parameter.empty
         if engine is inspect.Parameter.empty:
@@ -544,7 +545,6 @@ def _is_parquet_geospatial(path, pq_module):
 
 @contextlib.contextmanager
 def suppress_gpkg_warnings():
-    # noinspection PyShadowingNames
     """
     A context manager to suppress common GeoPackage (GPKG) and geometric warnings.
 
