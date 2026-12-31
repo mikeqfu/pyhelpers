@@ -1197,7 +1197,7 @@ def load_csr_matrix(path_to_file, verbose=False, prt_kwargs=None, raise_error=Fa
 
 
 @functools.lru_cache(maxsize=64)
-def get_load_func(file_ext):
+def _get_load_func(file_ext):
     """
     Finds the appropriate loader function based on a file extension.
 
@@ -1217,13 +1217,13 @@ def get_load_func(file_ext):
 
     **Examples**::
 
-        >>> from pyhelpers.store import get_load_func
+        >>> from pyhelpers.store.loaders import _get_load_func
 
-        >>> get_load_func(".parquet").__name__
+        >>> _get_load_func(".parquet").__name__
         'load_parquet'
-        >>> get_load_func(".pkl.gz").__name__
+        >>> _get_load_func(".pkl.gz").__name__
         'load_pickle'
-        >>> get_load_func(".gz").__name__
+        >>> _get_load_func(".gz").__name__
         'load_joblib'
     """
 
@@ -1392,7 +1392,7 @@ def load_data(path_to_file, verbose=False, show_warning=True, prt_kwargs=None, r
     file_ext = "".join(pathlib.Path(path_to_file).suffixes).lower()
 
     # Find the loader function
-    load_func = get_load_func(file_ext)
+    load_func = _get_load_func(file_ext)
 
     if load_func:
         return load_func(
