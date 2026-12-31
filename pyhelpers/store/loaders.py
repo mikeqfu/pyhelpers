@@ -24,6 +24,7 @@ from .._cache import _lazy_check_dependencies, _print_failure_message
 
 
 def load_pickle(path_to_file, verbose=False, prt_kwargs=None, raise_error=False, **kwargs):
+    # noinspection unresolved-references
     """
     Load data from a `Pickle`_ file.
 
@@ -54,20 +55,31 @@ def load_pickle(path_to_file, verbose=False, prt_kwargs=None, raise_error=False,
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_pickle
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.store import load_pickle, save_pickle
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
 
-        >>> pickle_pathname = cd("tests", "data", "dat.pickle")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> pickle_pathname = cd(example_output_dir, "dat.pickle")
+        >>> pickle_dat = example_dataframe()
+        >>> save_pickle(pickle_dat, pickle_pathname, verbose=True)
+        Saving "dat.pickle" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> pickle_dat = load_pickle(pickle_pathname, verbose=True)
-        Loading "tests/data/dat.pickle" ... Done.
+        Loading "pyhelpers_tutorial/data/dat.pickle" ... Done.
 
-        >>> pickle_dat
+        >>> pickle_dat  # doctest: +NORMALIZE_WHITESPACE
                     Longitude   Latitude
         City
         London      -0.127647  51.507322
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     _check_loading_path(path=path_to_file, verbose=verbose, **(prt_kwargs or {}))
@@ -104,6 +116,7 @@ def load_pickle(path_to_file, verbose=False, prt_kwargs=None, raise_error=False,
 
 def load_csv(path_to_file, delimiter=',', header=0, index_col=None, verbose=False, prt_kwargs=None,
              raise_error=False, encoding='utf-8', **kwargs):
+    # noinspection unresolved-references
     """
     Load data from a `CSV`_ file.
 
@@ -150,39 +163,44 @@ def load_csv(path_to_file, delimiter=',', header=0, index_col=None, verbose=Fals
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_csv
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.store import load_csv, save_spreadsheet
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
 
-        >>> csv_pathname = cd("tests", "data", "dat.csv")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> csv_pathname = cd(example_output_dir, "dat.csv")
+        >>> csv_dat = example_dataframe()
+        >>> save_spreadsheet(csv_dat, csv_pathname, index=True, verbose=True)
+        Saving "dat.csv" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> csv_dat = load_csv(csv_pathname, index_col=0, verbose=True)
-        Loading "tests/data/dat.csv" ... Done.
-        >>> csv_dat
+        Loading "pyhelpers_tutorial/data/dat.csv" ... Done.
+        >>> csv_dat  # doctest: +NORMALIZE_WHITESPACE
                      Longitude    Latitude
         City
-        London      -0.1276474  51.5073219
-        Birmingham  -1.9026911  52.4796992
-        Manchester  -2.2451148  53.4794892
-        Leeds       -1.5437941  53.7974185
+        London      -0.127647  51.507322
+        Birmingham  -1.902691  52.479699
+        Manchester  -2.245115  53.479489
+        Leeds       -1.543794  53.797418
 
-        >>> csv_pathname = cd("tests", "data", "dat.txt")
-        >>> csv_dat = load_csv(csv_pathname, index_col=0, verbose=True)
-        Loading "tests/data/dat.txt" ... Done.
-        >>> csv_dat
-                     Longitude    Latitude
-        City
-        London      -0.1276474  51.5073219
-        Birmingham  -1.9026911  52.4796992
-        Manchester  -2.2451148  53.4794892
-        Leeds       -1.5437941  53.7974185
+        >>> from io import StringIO
+        >>> multi_header_csv = StringIO(chr(10).join([
+        ...     "City,Coordinates,Coordinates",
+        ...     ",Longitude,Latitude",
+        ...     "London,-0.1276474,51.5073219",
+        ...     "Birmingham,-1.9026911,52.4796992",
+        ...     "Manchester,-2.2451148,53.4794892",
+        ...     "Leeds,-1.5437941,53.7974185",
+        ... ]))
+        >>> csv_dat = load_csv(multi_header_csv, header=[0, 1], index_col=0, verbose=True)
+        Loading from in-memory buffer ... Done.
+        >>> csv_dat.shape
+        (4, 2)
 
-        >>> csv_dat = load_csv(csv_pathname, header=[0, 1], verbose=True)
-        Loading "tests/data/dat.txt" ... Done.
-        >>> csv_dat
-                 City Easting Northing
-               London  530034   180381
-        0  Birmingham  406689   286822
-        1  Manchester  383819   398052
-        2       Leeds  582044   152953
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     if isinstance(path_to_file, io.StringIO):
@@ -193,17 +211,23 @@ def load_csv(path_to_file, delimiter=',', header=0, index_col=None, verbose=Fals
 
     try:
         data = pd.read_csv(
-            path_to_file, delimiter=delimiter, header=header, index_col=index_col,
-            encoding=encoding, **kwargs)
+            path_to_file,
+            delimiter=delimiter,
+            header=header,
+            index_col=index_col,
+            encoding=encoding,
+            **kwargs
+        )
 
         if verbose:
             print("Done.")
 
         return data
 
-    except Exception:  # noqa
+    except Exception as read_error:  # noqa
         try:  # Fallback attempt: Manual Python iteration
             # Handle StringIO correctly if pandas failed
+            csv_rows = []
             if isinstance(path_to_file, io.StringIO):
                 path_to_file.seek(0)  # Reset the buffer cursor before rereading
                 csv_data_ = csv.reader(path_to_file, delimiter=delimiter, **kwargs)
@@ -213,13 +237,16 @@ def load_csv(path_to_file, delimiter=',', header=0, index_col=None, verbose=Fals
                     csv_data_ = csv.reader(csv_file, delimiter=delimiter, **kwargs)
                     csv_rows = list(csv_data_)
 
-            if header is not None:
-                # noinspection PyUnboundLocalVariable
+            if isinstance(header, list):
+                header_rows = [csv_rows[row] for row in header]
+                col_names = pd.MultiIndex.from_arrays(header_rows)
+                dat = csv_rows[max(header) + 1:]
+                data = pd.DataFrame(data=dat, columns=col_names)
+            elif header is not None:
                 col_names = csv_rows[header]
                 dat = csv_rows[header + 1:]
                 data = pd.DataFrame(data=dat, columns=list(col_names))
             else:
-                # noinspection PyUnboundLocalVariable
                 data = pd.DataFrame(csv_rows, columns=header)
 
             data = _set_index(data, index_col=index_col)
@@ -229,14 +256,15 @@ def load_csv(path_to_file, delimiter=',', header=0, index_col=None, verbose=Fals
 
             return data
 
-        except Exception as e:
-            _print_failure_message(e, "Failed.", verbose=verbose, raise_error=raise_error)
+        except Exception as fallback_error:
+            error = read_error if isinstance(header, list) else fallback_error
+            _print_failure_message(error, "Failed.", verbose=verbose, raise_error=raise_error)
             return None
 
 
 def load_spreadsheets(path_to_file, as_dict=True, verbose=False, prt_kwargs=None, raise_error=False,
                       **kwargs):
-    # noinspection PyUnresolvedReferences
+    # noinspection PyUnresolvedReferences,shadowing-names
     """
     Load one or multiple sheets from a `Microsoft Excel`_ or an `OpenDocument`_ format file.
 
@@ -272,21 +300,31 @@ def load_spreadsheets(path_to_file, as_dict=True, verbose=False, prt_kwargs=None
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_spreadsheets
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.store import load_spreadsheets, save_spreadsheets
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
 
-        >>> dat_dir = cd("tests", "data")
-        >>> path_to_xlsx = cd(dat_dir, "dat.ods")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> spreadsheet_dat = example_dataframe()
+        >>> path_to_xlsx = cd(example_output_dir, "dat.ods")
+        >>> save_spreadsheets(
+        ...     [spreadsheet_dat] * 2, path_to_xlsx, sheet_names=['TestSheet1', 'TestSheet2'],
+        ...     verbose=True
+        ... )
+        Saving "dat.ods" to "pyhelpers_tutorial/data/" ...
+          'TestSheet1' ... Done.
+          'TestSheet2' ... Done.
 
         >>> wb_data = load_spreadsheets(path_to_xlsx, verbose=True, index_col=0)
-        Loading "tests/data/dat.ods" ...
+        Loading "pyhelpers_tutorial/data/dat.ods" ...
           'TestSheet1'. ... Done.
           'TestSheet2'. ... Done.
 
-        >>> list(wb_data.keys())
+        >>> list(wb_data.keys())  # doctest: +NORMALIZE_WHITESPACE
         ['TestSheet1', 'TestSheet2']
 
-        >>> wb_data['TestSheet1']
+        >>> wb_data['TestSheet1']  # doctest: +NORMALIZE_WHITESPACE
                     Longitude   Latitude
         City
         London      -0.127647  51.507322
@@ -294,9 +332,31 @@ def load_spreadsheets(path_to_file, as_dict=True, verbose=False, prt_kwargs=None
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
 
-        >>> path_to_xlsx = cd(dat_dir, "dat.xlsx")
+        >>> path_to_xlsx = cd(example_output_dir, "dat.xlsx")
+        >>> sheet_names = [
+        ...     'TestSheet1',
+        ...     'TestSheet2',
+        ...     'TestSheet11',
+        ...     'TestSheet21',
+        ...     'TestSheet12',
+        ...     'TestSheet22',
+        ... ]
+        >>> save_spreadsheets(
+        ...     [spreadsheet_dat] * len(sheet_names),
+        ...     path_to_file=path_to_xlsx,
+        ...     sheet_names=sheet_names,
+        ...     verbose=True
+        ... )
+        Saving "dat.xlsx" to "pyhelpers_tutorial/data/" ...
+          'TestSheet1' ... Done.
+          'TestSheet2' ... Done.
+          'TestSheet11' ... Done.
+          'TestSheet21' ... Done.
+          'TestSheet12' ... Done.
+          'TestSheet22' ... Done.
+
         >>> wb_data = load_spreadsheets(path_to_xlsx, verbose=True, index_col=0)
-        Loading "tests/data/dat.xlsx" ...
+        Loading "pyhelpers_tutorial/data/dat.xlsx" ...
           'TestSheet1'. ... Done.
           'TestSheet2'. ... Done.
           'TestSheet11'. ... Done.
@@ -304,7 +364,7 @@ def load_spreadsheets(path_to_file, as_dict=True, verbose=False, prt_kwargs=None
           'TestSheet12'. ... Done.
           'TestSheet22'. ... Done.
 
-        >>> list(wb_data.keys())
+        >>> list(wb_data)  # doctest: +NORMALIZE_WHITESPACE
         ['TestSheet1',
          'TestSheet2',
          'TestSheet11',
@@ -312,21 +372,30 @@ def load_spreadsheets(path_to_file, as_dict=True, verbose=False, prt_kwargs=None
          'TestSheet12',
          'TestSheet22']
 
-        >>> wb_data = load_spreadsheets(path_to_xlsx, as_dict=False, index_col=0)
+        >>> wb_data = load_spreadsheets(path_to_xlsx, as_dict=False, index_col=0, verbose=True)
+        Loading "pyhelpers_tutorial/data/dat.xlsx" ...
+          'TestSheet1'. ... Done.
+          'TestSheet2'. ... Done.
+          'TestSheet11'. ... Done.
+          'TestSheet21'. ... Done.
+          'TestSheet12'. ... Done.
+          'TestSheet22'. ... Done.
 
         >>> type(wb_data)
         list
-
         >>> len(wb_data)
         6
-
-        >>> wb_data[0]
+        >>> wb_data[0]  # doctest: +NORMALIZE_WHITESPACE
                     Longitude   Latitude
         City
         London      -0.127647  51.507322
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     # Parameters of `pandas.read_excel()` that this function sets itself, or that only apply
@@ -376,6 +445,7 @@ def load_spreadsheets(path_to_file, as_dict=True, verbose=False, prt_kwargs=None
 @_resolve_json_engine
 def load_json(path_to_file, engine=None, verbose=False, prt_kwargs=None, raise_error=False,
               **kwargs):
+    # noinspection unresolved-references,GrazieInspection
     """
     Load data from a `JSON`_ file.
 
@@ -416,18 +486,29 @@ def load_json(path_to_file, engine=None, verbose=False, prt_kwargs=None, raise_e
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_json
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.store import load_json, save_json
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
+        >>> import json
 
-        >>> json_path = cd("tests", "data", "dat.json")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> json_path = cd(example_output_dir, "dat.json")
+        >>> json_dat = json.loads(example_dataframe().to_json(orient='index'))
+        >>> save_json(json_dat, json_path, indent=4, verbose=True)
+        Saving "dat.json" to "pyhelpers_tutorial/data/" ... Done.
         >>> json_dat = load_json(json_path, verbose=True)
-        Loading "tests/data/dat.json" ... Done.
+        Loading "pyhelpers_tutorial/data/dat.json" ... Done.
 
-        >>> json_dat
+        >>> json_dat  # doctest: +NORMALIZE_WHITESPACE
         {'London': {'Longitude': -0.1276474, 'Latitude': 51.5073219},
          'Birmingham': {'Longitude': -1.9026911, 'Latitude': 52.4796992},
          'Manchester': {'Longitude': -2.2451148, 'Latitude': 53.4794892},
          'Leeds': {'Longitude': -1.5437941, 'Latitude': 53.7974185}}
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     json_mod = kwargs.pop('json_mod')
@@ -454,6 +535,7 @@ def load_json(path_to_file, engine=None, verbose=False, prt_kwargs=None, raise_e
 
 @_lazy_check_dependencies('joblib')
 def load_joblib(path_to_file, verbose=False, prt_kwargs=None, raise_error=False, **kwargs):
+    # noinspection unresolved-references
     """
     Load data from a `Joblib`_ file.
 
@@ -480,27 +562,28 @@ def load_joblib(path_to_file, verbose=False, prt_kwargs=None, raise_error=False,
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_joblib
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.store import load_joblib, save_joblib
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
 
-        >>> joblib_pathname = cd("tests", "data", "dat.joblib")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> joblib_pathname = cd(example_output_dir, "dat.joblib")
+        >>> joblib_dat = example_dataframe().to_numpy()
+        >>> save_joblib(joblib_dat, joblib_pathname, verbose=True)
+        Saving "dat.joblib" to "pyhelpers_tutorial/data/" ... Done.
         >>> joblib_dat = load_joblib(joblib_pathname, verbose=True)
-        Loading "tests/data/dat.joblib" ... Done.
+        Loading "pyhelpers_tutorial/data/dat.joblib" ... Done.
 
-        >>> joblib_dat
-        array([[0.5488135 , 0.71518937, 0.60276338, ..., 0.02010755, 0.82894003,
-                0.00469548],
-               [0.67781654, 0.27000797, 0.73519402, ..., 0.25435648, 0.05802916,
-                0.43441663],
-               [0.31179588, 0.69634349, 0.37775184, ..., 0.86219152, 0.97291949,
-                0.96083466],
-               ...,
-               [0.89111234, 0.26867428, 0.84028499, ..., 0.5736796 , 0.73729114,
-                0.22519844],
-               [0.26969792, 0.73882539, 0.80714479, ..., 0.94836806, 0.88130699,
-                0.1419334 ],
-               [0.88498232, 0.19701397, 0.56861333, ..., 0.75842952, 0.02378743,
-                0.81357508]])
+        >>> joblib_dat  # doctest: +NORMALIZE_WHITESPACE
+        array([[-0.1276474, 51.5073219],
+               [-1.9026911, 52.4796992],
+               [-2.2451148, 53.4794892],
+               [-1.5437941, 53.7974185]])
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     _check_loading_path(path=path_to_file, verbose=verbose, **(prt_kwargs or {}))
@@ -519,6 +602,7 @@ def load_joblib(path_to_file, verbose=False, prt_kwargs=None, raise_error=False,
 
 def load_feather(path_to_file, index_col=None, verbose=False, prt_kwargs=None, raise_error=False,
                  **kwargs):
+    # noinspection unresolved-references
     """
     Load a dataframe from a `Feather`_ file.
 
@@ -555,20 +639,30 @@ def load_feather(path_to_file, index_col=None, verbose=False, prt_kwargs=None, r
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_feather
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.store import load_feather, save_feather
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
 
-        >>> feather_path = cd("tests", "data", "dat.feather")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> feather_path = cd(example_output_dir, "dat.feather")
+        >>> feather_dat = example_dataframe()
+        >>> save_feather(feather_dat, feather_path, verbose=True)
+        Saving "dat.feather" to "pyhelpers_tutorial/data/" ... Done.
         >>> feather_dat = load_feather(feather_path, index_col=0, verbose=True)
-        Loading "tests/data/dat.feather" ... Done.
+        Loading "pyhelpers_tutorial/data/dat.feather" ... Done.
 
-        >>> feather_dat
+        >>> feather_dat  # doctest: +NORMALIZE_WHITESPACE
                     Longitude   Latitude
         City
         London      -0.127647  51.507322
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     _check_loading_path(path=path_to_file, verbose=verbose, **(prt_kwargs or {}))
@@ -704,14 +798,20 @@ def load_parquet(path_to_file, engine=None, verbose=False, prt_kwargs=None, rais
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_parquet
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.store import load_parquet, save_parquet
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
 
-        >>> parquet_pathname = cd("tests", "data", "dat.parquet")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> parquet_pathname = cd(example_output_dir, "dat.parquet")
+        >>> parquet_dat1 = example_dataframe()
+        >>> save_parquet(parquet_dat1, parquet_pathname, verbose=True)
+        Saving "dat.parquet" to "pyhelpers_tutorial/data/" ... Done.
         >>> parquet_dat1 = load_parquet(parquet_pathname, verbose=True)
-        Loading "tests/data/dat.parquet" ... Done.
+        Loading "pyhelpers_tutorial/data/dat.parquet" ... Done.
 
-        >>> parquet_dat1
+        >>> parquet_dat1  # doctest: +NORMALIZE_WHITESPACE
                     Longitude   Latitude
         City
         London      -0.127647  51.507322
@@ -719,13 +819,21 @@ def load_parquet(path_to_file, engine=None, verbose=False, prt_kwargs=None, rais
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
 
-        >>> # Trigger fallback by providing an invalid engine
-        >>> parquet_dat2 = load_parquet(parquet_pathname, engine='invalid', verbose=True)
-        Loading "tests/data/dat.parquet" ... Done.
-        UserWarning: Primary loader failed (...)...
+        >>> # Trigger fallback by providing an invalid engine.
+        >>> import warnings
+        >>> with warnings.catch_warnings(record=True) as caught:
+        ...     warnings.simplefilter('always')
+        ...     parquet_dat2 = load_parquet(parquet_pathname, engine='invalid', verbose=True)
+        Loading "pyhelpers_tutorial/data/dat.parquet" ... Done.
+        >>> bool(caught)
+        True
 
         >>> parquet_dat2.equals(parquet_dat1)
         True
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
 
     .. seealso::
 
@@ -925,6 +1033,7 @@ def _load_geopackage(path_to_file, layer=None, engine='geopandas', target_crs=No
 def load_geopackage(path_to_file, layer=None, engine='geopandas', target_crs=None,
                     suppress_warnings=True, verbose=False, prt_kwargs=None, raise_error=False,
                     **kwargs):
+    # noinspection unresolved-references
     """
     Load data from a GeoPackage file with support for multi-layer datasets.
 
@@ -956,17 +1065,36 @@ def load_geopackage(path_to_file, layer=None, engine='geopandas', target_crs=Non
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_geopackage
-        >>> from pyhelpers.dirs import cd
-        >>> gpkg_pathname = cd("tests/data", "dat.gpkg")
+        >>> from pyhelpers.store import load_geopackage, save_geopackage
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
+        >>> import geopandas as gpd
+
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> gpkg_dat = example_dataframe().reset_index()
+        >>> gpkg_dat = gpd.GeoDataFrame(
+        ...     gpkg_dat,
+        ...     geometry=gpd.points_from_xy(gpkg_dat['Longitude'], gpkg_dat['Latitude']),
+        ...     crs='EPSG:4326'
+        ... )
+        >>> gpkg_pathname = cd(example_output_dir, "dat.gpkg")
+        >>> save_geopackage(gpkg_dat, gpkg_pathname, verbose=True)
+        Saving "dat.gpkg" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> gpkg_dat = load_geopackage(gpkg_pathname, verbose=True)
-        Loading "tests/data/dat.gpkg" ... Done.
+        Loading "pyhelpers_tutorial/data/dat.gpkg" ... Done.
+
         >>> gpkg_dat
                  City  Longitude   Latitude                   geometry
         0      London  -0.127647  51.507322  POINT (-0.12765 51.50732)
         1  Birmingham  -1.902691  52.479699   POINT (-1.90269 52.4797)
         2  Manchester  -2.245115  53.479489  POINT (-2.24511 53.47949)
         3       Leeds  -1.543794  53.797418  POINT (-1.54379 53.79742)
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     _check_loading_path(path=path_to_file, verbose=verbose, **(prt_kwargs or {}))
@@ -993,7 +1121,7 @@ def load_geopackage(path_to_file, layer=None, engine='geopandas', target_crs=Non
 
 @_lazy_check_dependencies(sp='scipy.sparse')
 def load_csr_matrix(path_to_file, verbose=False, prt_kwargs=None, raise_error=False, **kwargs):
-    # noinspection PyShadowingNames
+    # noinspection shadowing-names,unresolved-references
     """
     Load in a compressed sparse row (CSR) or compressed row storage (CRS).
 
@@ -1017,23 +1145,34 @@ def load_csr_matrix(path_to_file, verbose=False, prt_kwargs=None, raise_error=Fa
     **Examples**::
 
         >>> from pyhelpers.store import load_csr_matrix
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from scipy.sparse import csr_matrix
+        >>> from scipy.sparse import save_npz
+
         >>> data = [1, 2, 3, 4, 5, 6]
         >>> indices = [0, 2, 2, 0, 1, 2]
         >>> indptr = [0, 2, 3, 6]
         >>> csr_mat = csr_matrix((data, indices, indptr), shape=(3, 3))
-        >>> csr_mat
-        <3x3 sparse matrix of type '<class 'numpy.int32'>'
-            with 6 stored elements in Compressed Sparse Row format>
-        >>> path_to_csr_npz = cd("tests", "data", "dat.npz")
+        >>> csr_mat.shape, csr_mat.nnz
+        ((3, 3), 6)
+
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> path_to_csr_npz = cd(example_output_dir, "csr_matrix.npz")
+        >>> save_npz(path_to_csr_npz, csr_mat)
         >>> csr_mat_ = load_csr_matrix(path_to_csr_npz, verbose=True)
-        Loading "tests/data/dat.npz" ... Done.
+        Loading "pyhelpers_tutorial/data/csr_matrix.npz" ... Done.
+
         >>> # .nnz gets the count of explicitly-stored values (non-zeros)
         >>> (csr_mat != csr_mat_).count_nonzero() == 0
         np.True_
+
         >>> (csr_mat != csr_mat_).nnz == 0
         True
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     _check_loading_path(path=path_to_file, verbose=verbose, **(prt_kwargs or {}))
@@ -1079,6 +1218,7 @@ def get_load_func(file_ext):
     **Examples**::
 
         >>> from pyhelpers.store import get_load_func
+
         >>> get_load_func(".parquet").__name__
         'load_parquet'
         >>> get_load_func(".pkl.gz").__name__
@@ -1105,6 +1245,7 @@ def get_load_func(file_ext):
 
 def load_data(path_to_file, verbose=False, show_warning=True, prt_kwargs=None, raise_error=False,
               **kwargs):
+    # noinspection unresolved-references,GrazieInspection
     """
     Load data from a file.
 
@@ -1151,52 +1292,101 @@ def load_data(path_to_file, verbose=False, show_warning=True, prt_kwargs=None, r
 
     **Examples**::
 
-        >>> from pyhelpers.store import load_data
-        >>> from pyhelpers.dirs import cd
-        >>> data_dir = cd("tests", "data")
-        >>> dat_pathname = cd(data_dir, "dat.pickle")
-        >>> pickle_dat = load_data(path_to_file=dat_pathname, verbose=True)
-        Loading "tests/data/dat.pickle" ... Done.
-        >>> pickle_dat
+        >>> from pyhelpers.store import (
+        ...     load_data,
+        ...     save_feather,
+        ...     save_joblib,
+        ...     save_json,
+        ...     save_pickle,
+        ...     save_spreadsheet
+        ... )
+        >>> from pyhelpers.dirs import cd, delete_dir
+        >>> from pyhelpers._cache import example_dataframe
+
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> data = example_dataframe()
+
+        >>> dat_pathname = cd(example_output_dir, "dat.pkl")
+        >>> save_pickle(data, dat_pathname, verbose=True)
+        Saving "dat.pkl" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> dat_pathname = cd(example_output_dir, "dat.csv")
+        >>> save_spreadsheet(data, dat_pathname, index=True, verbose=True)
+        Saving "dat.csv" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> dat_pathname = cd(example_output_dir, "dat.json")
+        >>> json_dat = data.T.to_dict()
+        >>> save_json(json_dat, dat_pathname, indent=4, verbose=True)
+        Saving "dat.json" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> dat_pathname = cd(example_output_dir, "dat.feather")
+        >>> save_feather(data, dat_pathname, verbose=True)
+        Saving "dat.feather" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> dat_pathname = cd(example_output_dir, "dat.joblib")
+        >>> save_joblib(data.to_numpy(), dat_pathname, verbose=True)
+        Saving "dat.joblib" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> dat_pathname = cd(example_output_dir, "dat.pkl")
+        >>> pickle_dat = load_data(dat_pathname, verbose=True)
+        Loading "pyhelpers_tutorial/data/dat.pkl" ... Done.
+
+        >>> pickle_dat  # doctest: +NORMALIZE_WHITESPACE
                     Longitude   Latitude
         City
         London      -0.127647  51.507322
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
-        >>> dat_pathname = cd(data_dir, "dat.csv")
-        >>> csv_dat = load_data(path_to_file=dat_pathname, index_col=0, verbose=True)
-        Loading "tests/data/dat.csv" ... Done.
-        >>> csv_dat
+
+        >>> dat_pathname = cd(example_output_dir, "dat.csv")
+        >>> csv_dat = load_data(dat_pathname, index_col=0, verbose=True)
+        Loading "pyhelpers_tutorial/data/dat.csv" ... Done.
+
+        >>> csv_dat  # doctest: +NORMALIZE_WHITESPACE
                     Longitude   Latitude
         City
         London      -0.127647  51.507322
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
-        >>> dat_pathname = cd(data_dir, "dat.json")
-        >>> json_dat = load_data(path_to_file=dat_pathname, verbose=True)
-        Loading "tests/data/dat.json" ... Done.
-        >>> json_dat
+
+        >>> dat_pathname = cd(example_output_dir, "dat.json")
+        >>> json_dat = load_data(dat_pathname, verbose=True)
+        Loading "pyhelpers_tutorial/data/dat.json" ... Done.
+
+        >>> json_dat  # doctest: +NORMALIZE_WHITESPACE
         {'London': {'Longitude': -0.1276474, 'Latitude': 51.5073219},
          'Birmingham': {'Longitude': -1.9026911, 'Latitude': 52.4796992},
          'Manchester': {'Longitude': -2.2451148, 'Latitude': 53.4794892},
          'Leeds': {'Longitude': -1.5437941, 'Latitude': 53.7974185}}
-        >>> dat_pathname = cd(data_dir, "dat.feather")
-        >>> feather_dat = load_data(path_to_file=dat_pathname, index_col=0, verbose=True)
-        Loading "tests/data/dat.feather" ... Done.
-        >>> feather_dat
+
+        >>> dat_pathname = cd(example_output_dir, "dat.feather")
+        >>> feather_dat = load_data(dat_pathname, index_col=0, verbose=True)
+        Loading "pyhelpers_tutorial/data/dat.feather" ... Done.
+
+        >>> feather_dat  # doctest: +NORMALIZE_WHITESPACE
                     Longitude   Latitude
         City
         London      -0.127647  51.507322
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
-        >>> dat_pathname = cd(data_dir, "dat.joblib")
-        >>> joblib_dat = load_data(path_to_file=dat_pathname, verbose=True)
-        Loading "tests/data/dat.joblib" ... Done.
-        >>> joblib_dat
-        LinearRegression()
+
+        >>> dat_pathname = cd(example_output_dir, "dat.joblib")
+        >>> joblib_dat = load_data(dat_pathname, verbose=True)
+        Loading "pyhelpers_tutorial/data/dat.joblib" ... Done.
+
+        >>> joblib_dat  # doctest: +NORMALIZE_WHITESPACE
+        array([[-0.1276474, 51.5073219],
+               [-1.9026911, 52.4796992],
+               [-2.2451148, 53.4794892],
+               [-1.5437941, 53.7974185]])
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     file_ext = "".join(pathlib.Path(path_to_file).suffixes).lower()
