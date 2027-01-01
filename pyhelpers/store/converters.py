@@ -591,6 +591,7 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
         https://github.com/dilshod/xlsx2csv
     .. _`xlsx2csv.Xlsx2csv()`:
         https://github.com/dilshod/xlsx2csv/blob/master/xlsx2csv.py#L180
+
     **Examples**::
 
         >>> from pyhelpers.store import xlsx_to_csv, load_csv, save_spreadsheet
