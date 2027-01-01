@@ -1019,7 +1019,6 @@ def save_geopackage(data, path_to_file, driver='GPKG', layer_name=None, mode='w'
 
 def save_svg_as_emf(path_to_svg, path_to_emf, inkscape_exe=None, verbose=False, print_kwargs=None,
                     raise_error=False):
-    # noinspection PyShadowingNames,PyUnresolvedReferences,GrazieStyle
     """
     Save a `SVG <https://en.wikipedia.org/wiki/Scalable_Vector_Graphics>`_ file (.svg) as
     a `EMF <https://en.wikipedia.org/wiki/Windows_Metafile#EMF>`_ file (.emf)
@@ -1044,10 +1043,12 @@ def save_svg_as_emf(path_to_svg, path_to_emf, inkscape_exe=None, verbose=False, 
     **Examples**::
 
         >>> from pyhelpers.store import save_svg_as_emf
-        >>> from pyhelpers.dirs import cd
-        >>> from pyhelpers.settings import mpl_preferences
-        >>> mpl_preferences(backend='TkAgg')
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> import matplotlib.pyplot as plt
+        >>> from pyhelpers.settings import mpl_preferences
+
+        >>> mpl_preferences(backend='TkAgg')
+
         >>> x, y = (1, 1), (2, 2)
         >>> fig = plt.figure()
         >>> ax = fig.add_subplot()
@@ -1067,13 +1068,20 @@ def save_svg_as_emf(path_to_svg, path_to_emf, inkscape_exe=None, verbose=False, 
 
     .. code-block:: python
 
-        >>> img_dir = cd("tests", "images")
-        >>> path_to_svg = cd(img_dir, "store-save_fig-demo.svg")
+        >>> # Create an isolated directory for the example output.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> path_to_svg = cd(example_output_dir, "store-save_fig-demo.svg")
+
         >>> fig.savefig(path_to_svg)  # Save the figure as a .svg file
-        >>> path_to_emf = cd(img_dir, "store-save_fig-demo.emf")
+
+        >>> path_to_emf = cd(example_output_dir, "store-save_fig-demo.emf")
         >>> save_svg_as_emf(path_to_svg, path_to_emf, verbose=True)
-        Saving "store-save_fig-demo.emf" to "./tests/images/" ... Done.
+        Saving "store-save_fig-demo.emf" to "pyhelpers_tutorial/data/" ... Done.
         >>> plt.close()
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     exe_name = "inkscape"
@@ -1182,10 +1190,12 @@ def save_fig(path_to_file, dpi=None, conv_svg_to_emf=False, verbose=False, print
     **Examples**::
 
         >>> from pyhelpers.store import save_fig
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers.settings import mpl_preferences
-        >>> mpl_preferences(backend='TkAgg')
         >>> import matplotlib.pyplot as plt
+
+        >>> mpl_preferences(backend='TkAgg')
+
         >>> x, y = (1, 1), (2, 2)
         >>> fig = plt.figure()
         >>> ax = fig.add_subplot()
@@ -1203,14 +1213,21 @@ def save_fig(path_to_file, dpi=None, conv_svg_to_emf=False, verbose=False, print
 
     .. code-block:: python
 
-        >>> img_dir = cd("tests", "images")
-        >>> svg_file_pathname = cd(img_dir, "store-save_fig-demo.svg")
+        >>> # Create an isolated directory for the example output.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> svg_file_pathname = cd(example_output_dir, "store-save_fig-demo.svg")
         >>> save_fig(svg_file_pathname, verbose=True)
-        [Figure 1] Saving "store-save_fig-demo.png" in "./tests/images/" ... Done.
+        [Figure 1] Saving "store-save_fig-demo.svg" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> save_fig(svg_file_pathname, verbose=True, conv_svg_to_emf=True)
-        [Figure 1] Updating "store-save_fig-demo.svg" in "./tests/images/" ... Done.
-        [Figure 1] Saving "store-save_fig-demo.emf" to "./tests/images/" ... Done.
+        [Figure 1] Updating "store-save_fig-demo.svg" in "pyhelpers_tutorial/data/" ... Done.
+        Saving "store-save_fig-demo.emf" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> plt.close()
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     # Check if an active figure exists
@@ -1274,11 +1291,13 @@ def save_figure(data, path_to_file, conv_svg_to_emf=False, verbose=False, print_
     **Examples**::
 
         >>> from pyhelpers.store import save_figure
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> import numpy as np
-        >>> from pyhelpers.settings import mpl_preferences
-        >>> mpl_preferences(backend='TkAgg')
         >>> import matplotlib.pyplot as plt
+        >>> from pyhelpers.settings import mpl_preferences
+
+        >>> mpl_preferences(backend='TkAgg')
+
         >>> x = np.linspace(-5, 5)
         >>> y = 1 / (1 + np.exp(-x))
         >>> fig = plt.figure()
@@ -1297,16 +1316,23 @@ def save_figure(data, path_to_file, conv_svg_to_emf=False, verbose=False, print_
 
     .. code-block:: python
 
-        >>> img_dir = cd("tests", "images")
-        >>> svg_file_pathname = cd(img_dir, "store-save_figure-demo.svg")
+        >>> # Create an isolated directory for the example output.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> svg_file_pathname = cd(example_output_dir, "store-save_figure-demo.svg")
         >>> save_figure(fig, svg_file_pathname, verbose=True)
-        [Figure 1] Saving "store-save_figure-demo.png" in "./tests/images/" ... Done.
+        [Figure 1] Saving "store-save_figure-demo.svg" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> # save_figure(fig, "docs/source/_images/store-save_figure-demo.svg", verbose=True)
         >>> # save_figure(fig, "docs/source/_images/store-save_figure-demo.pdf", verbose=True)
         >>> save_figure(fig, svg_file_pathname, verbose=True, conv_svg_to_emf=True)
-        [Figure 1] Updating "store-save_figure-demo.svg" in "./tests/images/" ... Done.
-        [Figure 1] Saving "store-save_figure-demo.emf" to "./tests/images/" ... Done.
+        [Figure 1] Updating "store-save_figure-demo.svg" in "pyhelpers_tutorial/data/" ... Done.
+        Saving "store-save_figure-demo.emf" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> plt.close()
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     if not hasattr(data, 'savefig') and raise_error:
