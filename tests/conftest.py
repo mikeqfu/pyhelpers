@@ -3,7 +3,6 @@ Global pytest configuration, availability checks and shared test fixtures.
 """
 
 import os
-import pathlib
 import shutil
 import socket
 
@@ -111,24 +110,6 @@ def doc_dir(tmp_path_factory):
     """
 
     return tmp_path_factory.mktemp("documents")
-
-
-@pytest.fixture(scope='session')
-def img_dir():
-    """
-    Return the absolute path to the test image assets directory.
-
-    :return: Path object pointing to ``tests/images/``.
-    :rtype: pathlib.Path
-
-    **Examples**::
-
-        >>> def test_img_saving(img_dir):
-        ...     png_file = img_dir / "store-save_fig-demo.png"
-        ...     assert png_file.is_file()
-    """
-
-    return pathlib.Path(__file__).resolve().parent / "images"
 
 
 @pytest.fixture(scope='session')
