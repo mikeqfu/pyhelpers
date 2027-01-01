@@ -2,12 +2,12 @@
 Tests the :mod:`~pyhelpers.viz.maps` submodule.
 """
 
-from pathlib import Path
-
 import folium
+import geopandas as gpd
 import pytest
-from pyhelpers.store import load_geopackage
-from pyhelpers.viz import create_base_folium_map
+
+from pyhelpers._cache import example_dataframe
+from pyhelpers.viz.maps import create_base_folium_map
 
 
 @pytest.mark.parametrize('fit_bounds', [True, False])
@@ -16,8 +16,12 @@ from pyhelpers.viz import create_base_folium_map
     ['OpenStreetMap', 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png']
 ])
 def test_create_base_folium_map(fit_bounds, tiles):
-    test_data_path = Path(__file__).resolve().parents[1] / "data" / "dat.gpkg"
-    gdf = load_geopackage(test_data_path)
+    data = example_dataframe().reset_index()
+    gdf = gpd.GeoDataFrame(
+        data,
+        geometry=gpd.points_from_xy(data['Longitude'], data['Latitude']),
+        crs="EPSG:4326"
+    )
 
     # noinspection PyTypeChecker
     m1, gdf_4326_1 = create_base_folium_map(gdf, fit_bounds=fit_bounds, tiles=tiles)
