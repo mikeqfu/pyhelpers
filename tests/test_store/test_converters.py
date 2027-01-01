@@ -405,7 +405,7 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     res_null = xlsx_to_csv(
         test_xlsx_path,
         path_to_csv=None,
-        engine=None,
+        engine='vbscript',
         ret_null=True,
         verbose=True
     )
@@ -425,7 +425,8 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
                 expected_path = Path(path_to_csv)
 
             returned_path = xlsx_to_csv(
-                test_xlsx_path, path_to_csv=path_to_csv, as_str=as_str, verbose=True
+                test_xlsx_path, path_to_csv=path_to_csv, engine='vbscript', as_str=as_str,
+                verbose=True
             )
             expected_result = str(expected_path) if as_str else expected_path
 
@@ -440,7 +441,7 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     custom_csv_path = tmp_path / "custom.csv"
     custom_csv_path.write_text("existing output", encoding='utf-8')
     assert xlsx_to_csv(
-        test_xlsx_path, custom_csv_path, vbscript=custom_vbscript
+        test_xlsx_path, custom_csv_path, engine='vbscript', vbscript=custom_vbscript
     ) == custom_csv_path
     assert mock_run.call_args.args[0][2] == str(custom_vbscript)
 
@@ -453,7 +454,7 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     existing_csv_path = test_xlsx_path.with_suffix(".csv")
     existing_csv_path.write_text("existing output", encoding='utf-8')
     assert xlsx_to_csv(
-        test_xlsx_path, "", if_exists='pass', verbose=False
+        test_xlsx_path, "", engine='vbscript', if_exists='pass', verbose=False
     ) == existing_csv_path
     assert xlsx_to_csv(test_xlsx_path, engine='unsupported') is None
 
@@ -476,7 +477,7 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     res_fail = xlsx_to_csv(
         test_xlsx_path,
         path_to_csv=tmp_path / "fail.csv",
-        engine=None,
+        engine='vbscript',
         verbose=True
     )
     out_fail, _ = capfd.readouterr()
@@ -487,7 +488,7 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     mock_run.side_effect = ValueError("Test error")
     res_err = xlsx_to_csv(
         test_xlsx_path,
-        engine=None,
+        engine='vbscript',
         verbose=True,
         raise_error=False
     )
