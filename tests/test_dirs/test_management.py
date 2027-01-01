@@ -41,8 +41,7 @@ def test_delete_dir(tmp_path, capfd):
     assert expected_output == out
 
 
-# noinspection unresolved-references
-def test_get_file_paths(tmp_path):
+def test_get_file_paths(tmp_path, monkeypatch):
     dat_dir = tmp_path / "data"
     dat_dir.mkdir()
     (dat_dir / "dat.csv").touch()
@@ -70,10 +69,12 @@ def test_get_file_paths(tmp_path):
     assert set(result_1_str) == {path.as_posix() for path in expected_top_level_paths}
 
     result_2 = get_file_paths(dat_dir, incl_subdir=True)
+    # noinspection unresolved-references
     assert {p.name for p in result_2} == dat_filenames
 
     result_3 = get_file_paths(dat_dir, file_ext=".xz")
-    assert {p.name for p in result_3} == {'dat.pickle.xz', 'dat.processed.pkl.xz'}
+    # noinspection unresolved-references
+    assert {p.name for p in result_3} == {"dat.pickle.xz", "dat.processed.pkl.xz"}
 
     image_dir = tmp_path / "images"
     image_dir.mkdir()
@@ -88,6 +89,7 @@ def test_get_file_paths(tmp_path):
 
     result_5 = get_file_paths(dat_dir, incl_subdir=True, as_str=False)
     assert all(isinstance(p, Path) for p in result_5)
+    # noinspection unresolved-references
     assert {p.name for p in result_5} == dat_filenames
 
     result_6 = get_file_paths(dat_dir, normalized=False, as_str=False)
@@ -96,6 +98,23 @@ def test_get_file_paths(tmp_path):
         dat_dir / "dat.csv",
         dat_dir / "dat.pickle.xz",
         dat_dir / "dat.processed.pkl.xz",
+    }
+
+    result_7 = get_file_paths(dat_dir, file_ext="csv")
+    assert set(result_7) == {dat_dir / "dat.csv"}
+
+    result_8 = get_file_paths(dat_dir, abs_path=True, as_str=True)
+    assert set(result_8) == {path.as_posix() for path in expected_top_level_paths}
+
+    result_9 = get_file_paths(dat_dir, normalized=False, as_str=True)
+    assert set(result_9) == {str(path) for path in expected_top_level_paths}
+
+    monkeypatch.chdir(tmp_path)
+    result_10 = get_file_paths("data", as_str=True, prepend_dot=True)
+    assert set(result_10) == {
+        "./data/dat.csv",
+        "./data/dat.pickle.xz",
+        "./data/dat.processed.pkl.xz",
     }
 
 
