@@ -7,7 +7,6 @@ including compression and conversion.
 
 import copy
 import importlib.resources
-import io
 import os
 import pathlib
 import subprocess  # nosec
@@ -408,7 +407,7 @@ def _xlsx_to_csv_prep(path_to_xlsx, path_to_csv=None, vbscript=None, as_str=Fals
         csv_pathname = pathlib.Path(temp_file.name)
         temp_file.close()  # Close OS handle immediately to avoid resource leak warnings on GC
     elif path_to_csv == "":
-        csv_pathname = pathlib.Path(os.fspath(path_to_xlsx).replace(".xlsx", ".csv"))
+        csv_pathname = pathlib.Path(path_to_xlsx).with_suffix(".csv")
     else:
         csv_pathname = pathlib.Path(copy.copy(path_to_csv))
 
@@ -432,7 +431,7 @@ def _xlsx_to_csv(xlsx_pathname, csv_pathname, sheet_name='1', vbscript=None):
     :type csv_pathname: str | os.PathLike
     :param sheet_name: The name of the worksheet to convert in the `Microsoft Excel`_ file;
         defaults to ``'1'``.
-    :type sheet_name: str
+    :type sheet_name: str | int
     :param vbscript: The path to the VBScript used to convert Excel spreadsheets to CSV files;
         if ``None`` (default), the default script is used.
     :type vbscript: str | os.PathLike | None
@@ -445,7 +444,7 @@ def _xlsx_to_csv(xlsx_pathname, csv_pathname, sheet_name='1', vbscript=None):
 
     command_args = [
         "cscript.exe", "//Nologo", os.fspath(vbscript), os.fspath(xlsx_pathname),
-        os.fspath(csv_pathname), sheet_name
+        os.fspath(csv_pathname), str(sheet_name) if isinstance(sheet_name, int) else sheet_name
     ]
     if os.name == 'posix':
         command_args = ["wine"] + command_args
@@ -476,10 +475,14 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
         - Otherwise, it specifies a specific path.
 
     :type path_to_csv: str | os.PathLike | None
-    :param engine: The engine used for converting *.xlsx*/*.xls* to .csv:
+    :param engine: The engine used for converting an Excel spreadsheet to CSV:
 
-        - When ``engine=None`` (default), a `VBScript`_ (Visual Basic Script) is used.
-        - When ``engine='xlsx2csv'``, the function relies on `xlsx2csv`_.
+        - When ``engine=None`` (default), ``'vbscript'`` is selected on Windows and
+          ``'xlsx2csv'`` on POSIX systems.
+        - When ``engine='vbscript'``, the bundled `VBScript`_ is used. It requires Excel automation;
+          on POSIX, a configured Wine and Excel environment is also required.
+        - When ``engine='xlsx2csv'``, the function relies on the portable `xlsx2csv`_ package and
+          supports *.xlsx* files. Install it with ``pip install xlsx2csv`` if it is not available.
 
     :type engine: str | None
     :param if_exists: The action to take if the target CSV file exists; defaults to ``'replace'``.
@@ -487,25 +490,25 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
     :param vbscript: The path of the VBScript used for converting *.xlsx*/*.xls* to *.csv*;
         defaults to ``None``.
     :type vbscript: str | os.PathLike | None
-    :param sheet_name: The name of the target worksheet in the given Excel file;
-        defaults to ``'1'``.
-    :type sheet_name: str
-    :param ret_null: Whether to return a value depending on the specified ``engine``;
-        defaults to ``False``.
+    :param sheet_name: The target worksheet. For ``'vbscript'``, provide its 1-based worksheet
+        number (as a string or integer); for ``'xlsx2csv'``, provide either its 1-based number or
+        its name. Defaults to ``'1'``.
+    :type sheet_name: str | int
+    :param ret_null: Whether to return ``None`` after conversion instead of the generated CSV path.
+        Defaults to ``False``.
     :type ret_null: bool
     :param verbose: Whether to print relevant information to the console; defaults to ``False``.
     :type verbose: bool | int
     :param raise_error: Whether to raise the provided exception;
         if ``raise_error=False`` (default), the error will be suppressed.
-    :param as_str: Whether to return the CSV path as a string when a path is returned. If ``False``,
-        returns a ``pathlib.Path`` object. Defaults to ``False``. This parameter does not affect the
-        ``io.StringIO()`` buffer returned when ``engine='xlsx2csv'``.
+    :param as_str: Whether to return the CSV path as a string. If ``False``, returns a
+        ``pathlib.Path`` object. Defaults to ``False``.
     :type as_str: bool
     :param kwargs: [Optional] Additional parameters for the function `xlsx2csv.Xlsx2csv()`_
         (if ``engine='xlsx2csv'``).
-    :return: The path of the generated CSV file or ``None`` when ``engine=None``;
-        an `io.StringIO()`_ buffer when ``engine='xlsx2csv'``.
-    :rtype: pathlib.Path | str | _io.StringIO | None
+    :return: The path of the generated CSV file, or ``None`` if conversion fails or
+        ``ret_null=True``.
+    :rtype: pathlib.Path | str | None
 
     .. _`Microsoft Excel`:
         https://en.wikipedia.org/wiki/Microsoft_Excel
@@ -519,9 +522,6 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
         https://github.com/dilshod/xlsx2csv
     .. _`xlsx2csv.Xlsx2csv()`:
         https://github.com/dilshod/xlsx2csv/blob/master/xlsx2csv.py#L180
-    .. _`io.StringIO()`:
-        https://docs.python.org/3/library/io.html#io.StringIO
-
     **Examples**::
 
         >>> from pyhelpers.store import xlsx_to_csv, load_csv, save_spreadsheet
@@ -549,12 +549,13 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
 
-        >>> # Set `engine='xlsx2csv'`
-        >>> temp_csv_buffer = xlsx_to_csv(path_to_test_xlsx, engine='xlsx2csv', verbose=True)
+        >>> # Use `xlsx2csv`, which can also select a worksheet by name.
+        >>> temp_csv_path = xlsx_to_csv(
+        ...     path_to_test_xlsx, engine='xlsx2csv', sheet_name='Sheet1', verbose=True
+        ... )
         Converting "pyhelpers_tutorial/data/dat.xlsx" to a (temporary) CSV file ... Done.
 
-        >>> # import pandas as pd; data_ = pandas.read_csv(io_buffer, index_col=0)
-        >>> data_ = load_csv(temp_csv_buffer, index_col=0)
+        >>> data_ = load_csv(temp_csv_path, index_col=0)
         >>> data_
                     Longitude   Latitude
         City
@@ -566,19 +567,24 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
         >>> data.astype('float16').equals(data_.astype('float16'))
         True
 
-        >>> # Remove the temporary CSV file
+        >>> # Remove the temporary CSV file.
+        >>> temp_csv_path.unlink()
+        >>> # Remove the first temporary CSV file.
         >>> path_to_temp_csv.unlink()
         >>> # Remove the generated tutorial directory.
         >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
         Deleting "pyhelpers_tutorial/" ... Done.
     """
 
+    if engine is None:
+        engine = 'xlsx2csv' if os.name == 'posix' else 'vbscript'
+
     if verbose:
         rel_path = _get_relative_path(path_to_xlsx)
         print(f'Converting {_format_display_path(rel_path)} to a (temporary) CSV file', end=" ... ")
 
     try:
-        if engine is None:
+        if engine == 'vbscript':
             vbscript_, csv_pathname = _xlsx_to_csv_prep(
                 path_to_xlsx=path_to_xlsx, path_to_csv=path_to_csv, vbscript=vbscript,
                 as_str=as_str)
@@ -586,7 +592,7 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
             if os.path.exists(csv_pathname):
                 if if_exists == 'replace':
                     os.remove(csv_pathname)
-                elif if_exists == 'pass':
+                if if_exists == 'pass':
                     if verbose:
                         print("Canceled.")
                     return csv_pathname
@@ -606,17 +612,39 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
 
         elif engine == 'xlsx2csv':
             xlsx2csv = _check_dependencies('xlsx2csv')
+            _, csv_pathname = _xlsx_to_csv_prep(
+                path_to_xlsx=path_to_xlsx, path_to_csv=path_to_csv, as_str=False)
 
-            buffer = io.StringIO()
+            if os.path.exists(csv_pathname):
+                if if_exists == 'replace':
+                    os.remove(csv_pathname)
+                elif if_exists == 'pass':
+                    if verbose:
+                        print("Canceled.")
+                    return os.fspath(csv_pathname) if as_str else csv_pathname
 
-            kwargs.update({'xlsxfile': path_to_xlsx})
-            xlsx2csv.Xlsx2csv(**kwargs).convert(buffer)
-            buffer.seek(0)
+            kwargs.update({'xlsxfile': os.fspath(path_to_xlsx)})
+            converter = xlsx2csv.Xlsx2csv(**kwargs)
+            sheet_id = None
+            sheet_name_ = None
+            try:
+                sheet_id = int(sheet_name)
+            except (TypeError, ValueError):
+                if isinstance(sheet_name, str) and sheet_name:
+                    sheet_name_ = sheet_name
+                else:
+                    raise ValueError("sheet_name must be a positive index or non-empty name")
+            else:
+                if sheet_id < 1:
+                    raise ValueError("sheet_name must be a positive 1-based worksheet index")
+
+            converter.convert(os.fspath(csv_pathname), sheetid=sheet_id or 1, sheetname=sheet_name_)
 
             if verbose:
                 print("Done.")
 
-            return buffer
+            if not ret_null:
+                return os.fspath(csv_pathname) if as_str else csv_pathname
 
     except Exception as e:
         _print_failure_message(e, "Failed.", verbose=verbose, raise_error=raise_error)
