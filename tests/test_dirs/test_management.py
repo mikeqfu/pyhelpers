@@ -42,7 +42,7 @@ def test_delete_dir(tmp_path, capfd):
 
 
 # noinspection unresolved-references
-def test_get_file_paths(tmp_path, img_dir):
+def test_get_file_paths(tmp_path):
     dat_dir = tmp_path / "data"
     dat_dir.mkdir()
     (dat_dir / "dat.csv").touch()
@@ -75,13 +75,16 @@ def test_get_file_paths(tmp_path, img_dir):
     result_3 = get_file_paths(dat_dir, file_ext=".xz")
     assert {p.name for p in result_3} == {'dat.pickle.xz', 'dat.processed.pkl.xz'}
 
-    result_4 = get_file_paths(img_dir, file_ext=".png", incl_subdir=True)
-    png_filenames = [
-        'ops-download_file_from_url-demo.png',
-        'store-save_fig-demo.png',
-        'store-save_figure-demo.png'
-    ]
-    assert all(p.name in png_filenames for p in result_4)
+    image_dir = tmp_path / "images"
+    image_dir.mkdir()
+    (image_dir / "image.png").touch()
+    nested_image_dir = image_dir / "nested"
+    nested_image_dir.mkdir()
+    (nested_image_dir / "nested.png").touch()
+    (nested_image_dir / "nested.txt").touch()
+
+    result_4 = get_file_paths(image_dir, file_ext=".png", incl_subdir=True)
+    assert set(result_4) == {image_dir / "image.png", nested_image_dir / "nested.png"}
 
     result_5 = get_file_paths(dat_dir, incl_subdir=True, as_str=False)
     assert all(isinstance(p, Path) for p in result_5)
