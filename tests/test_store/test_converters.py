@@ -443,7 +443,7 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     assert xlsx_to_csv(
         test_xlsx_path, custom_csv_path, engine='vbscript', vbscript=custom_vbscript
     ) == custom_csv_path
-    assert mock_run.call_args.args[0][2] == str(custom_vbscript)
+    assert mock_run.call_args.args[0][-4] == str(custom_vbscript)
 
     int_sheet_csv_path = tmp_path / "int-sheet.csv"
     assert xlsx_to_csv(
