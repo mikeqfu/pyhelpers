@@ -455,6 +455,75 @@ def _xlsx_to_csv(xlsx_pathname, csv_pathname, sheet_name='1', vbscript=None):
     return ret_code
 
 
+def _xlsx_to_csv_sheet_options(sheet_name):
+    try:
+        sheet_id = int(sheet_name)
+    except (TypeError, ValueError):
+        if isinstance(sheet_name, str) and sheet_name:
+            return None, sheet_name
+        raise ValueError("sheet_name must be a positive index or non-empty name")
+
+    if sheet_id < 1:
+        raise ValueError("sheet_name must be a positive 1-based worksheet index")
+
+    return sheet_id, None
+
+
+def _xlsx_to_csv_using_vbscript(path_to_xlsx, path_to_csv, if_exists, vbscript, sheet_name,
+                                ret_null, verbose, as_str):
+    vbscript_, csv_pathname = _xlsx_to_csv_prep(
+        path_to_xlsx=path_to_xlsx, path_to_csv=path_to_csv, vbscript=vbscript, as_str=as_str)
+
+    if os.path.exists(csv_pathname):
+        if if_exists == 'replace':
+            os.remove(csv_pathname)
+        if if_exists == 'pass':
+            if verbose:
+                print("Canceled.")
+            return csv_pathname
+
+    ret_code = _xlsx_to_csv(
+        xlsx_pathname=path_to_xlsx,
+        csv_pathname=csv_pathname,
+        sheet_name=sheet_name,
+        vbscript=vbscript_
+    )
+
+    if verbose:
+        print("Done." if ret_code == 0 else "Failed.")
+
+    if not ret_null and ret_code == 0:
+        return csv_pathname
+    return None
+
+
+def _xlsx_to_csv_using_xlsx2csv(path_to_xlsx, path_to_csv, if_exists, sheet_name, ret_null,
+                                verbose, as_str, kwargs):
+    xlsx2csv = _check_dependencies('xlsx2csv')
+    _, csv_pathname = _xlsx_to_csv_prep(
+        path_to_xlsx=path_to_xlsx, path_to_csv=path_to_csv, as_str=False)
+
+    if os.path.exists(csv_pathname):
+        if if_exists == 'replace':
+            os.remove(csv_pathname)
+        elif if_exists == 'pass':
+            if verbose:
+                print("Canceled.")
+            return os.fspath(csv_pathname) if as_str else csv_pathname
+
+    kwargs.update({'xlsxfile': os.fspath(path_to_xlsx)})
+    converter = xlsx2csv.Xlsx2csv(**kwargs)
+    sheet_id, sheet_name_ = _xlsx_to_csv_sheet_options(sheet_name)
+    converter.convert(os.fspath(csv_pathname), sheetid=sheet_id or 1, sheetname=sheet_name_)
+
+    if verbose:
+        print("Done.")
+
+    if not ret_null:
+        return os.fspath(csv_pathname) if as_str else csv_pathname
+    return None
+
+
 def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace', vbscript=None,
                 sheet_name='1', ret_null=False, verbose=False, raise_error=False, as_str=False,
                 **kwargs):
@@ -585,66 +654,28 @@ def xlsx_to_csv(path_to_xlsx, path_to_csv=None, engine=None, if_exists='replace'
 
     try:
         if engine == 'vbscript':
-            vbscript_, csv_pathname = _xlsx_to_csv_prep(
-                path_to_xlsx=path_to_xlsx, path_to_csv=path_to_csv, vbscript=vbscript,
-                as_str=as_str)
-
-            if os.path.exists(csv_pathname):
-                if if_exists == 'replace':
-                    os.remove(csv_pathname)
-                if if_exists == 'pass':
-                    if verbose:
-                        print("Canceled.")
-                    return csv_pathname
-
-            ret_code = _xlsx_to_csv(
-                xlsx_pathname=path_to_xlsx,
-                csv_pathname=csv_pathname,
+            return _xlsx_to_csv_using_vbscript(
+                path_to_xlsx=path_to_xlsx,
+                path_to_csv=path_to_csv,
+                if_exists=if_exists,
+                vbscript=vbscript,
                 sheet_name=sheet_name,
-                vbscript=vbscript_
+                ret_null=ret_null,
+                verbose=verbose,
+                as_str=as_str
             )
 
-            if verbose:
-                print("Done." if ret_code == 0 else "Failed.")
-
-            if not ret_null and ret_code == 0:
-                return csv_pathname
-
-        elif engine == 'xlsx2csv':
-            xlsx2csv = _check_dependencies('xlsx2csv')
-            _, csv_pathname = _xlsx_to_csv_prep(
-                path_to_xlsx=path_to_xlsx, path_to_csv=path_to_csv, as_str=False)
-
-            if os.path.exists(csv_pathname):
-                if if_exists == 'replace':
-                    os.remove(csv_pathname)
-                elif if_exists == 'pass':
-                    if verbose:
-                        print("Canceled.")
-                    return os.fspath(csv_pathname) if as_str else csv_pathname
-
-            kwargs.update({'xlsxfile': os.fspath(path_to_xlsx)})
-            converter = xlsx2csv.Xlsx2csv(**kwargs)
-            sheet_id = None
-            sheet_name_ = None
-            try:
-                sheet_id = int(sheet_name)
-            except (TypeError, ValueError):
-                if isinstance(sheet_name, str) and sheet_name:
-                    sheet_name_ = sheet_name
-                else:
-                    raise ValueError("sheet_name must be a positive index or non-empty name")
-            else:
-                if sheet_id < 1:
-                    raise ValueError("sheet_name must be a positive 1-based worksheet index")
-
-            converter.convert(os.fspath(csv_pathname), sheetid=sheet_id or 1, sheetname=sheet_name_)
-
-            if verbose:
-                print("Done.")
-
-            if not ret_null:
-                return os.fspath(csv_pathname) if as_str else csv_pathname
+        if engine == 'xlsx2csv':
+            return _xlsx_to_csv_using_xlsx2csv(
+                path_to_xlsx=path_to_xlsx,
+                path_to_csv=path_to_csv,
+                if_exists=if_exists,
+                sheet_name=sheet_name,
+                ret_null=ret_null,
+                verbose=verbose,
+                as_str=as_str,
+                kwargs=kwargs
+            )
 
     except Exception as e:
         _print_failure_message(e, "Failed.", verbose=verbose, raise_error=raise_error)
