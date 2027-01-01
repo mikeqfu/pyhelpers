@@ -328,7 +328,7 @@ def _download(response, path_to_file, chunk_size, file_size, total_rec, is_compr
 def _download_file_from_url(response, path_to_file, total_records=None, chunk_multiplier=1,
                             pbar_desc=None, pbar_format=None, pbar_color=None, validate=True,
                             print_wrap_limit=None, indent=None, end="\n", **kwargs):
-    # noinspection PyShadowingNames
+    # noinspection PyShadowingNames,unresolved-references
     """
     Internal wrapper for downloading with an adaptive hierarchical progress bar.
 
@@ -385,14 +385,22 @@ def _download_file_from_url(response, path_to_file, total_records=None, chunk_mu
     **Examples**::
 
         >>> from pyhelpers.ops.downloads import _download_file_from_url
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> import requests
+
         >>> url = 'https://www.python.org/static/community_logos/python-logo-master-v3-TM.png'
-        >>> path_to_img = cd("tests", "images", "ops-download_file_from_url-demo.png")
+
+        >>> # Create an isolated directory for the example output.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> path_to_img = cd(example_output_dir, "ops-download_file_from_url-demo.png")
         >>> with requests.get(url, stream=True) as response:
         ...     _download_file_from_url(response, path_to_img, pbar_color='green')
         Downloading "ops-download_file_from_url-demo.png" 100%|██████████| 83.6k/83.6k | ...
-          Updating "ops-download_file_from_url-demo.png" in "./tests/images/" ... Done.
+          Saving "ops-download_file_from_url-demo.png" in "./pyhelpers_tutorial/data/" ... Done.
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting ./pyhelpers_tutorial ... Done.
     """
 
     belated = False if os.path.isfile(path_to_file) else True
@@ -443,7 +451,7 @@ def download_file_from_url(url, path_to_file, if_exists='replace', max_retries=5
                            print_wrap_limit=None, total_records=None, chunk_multiplier=1,
                            pbar_desc=None, pbar_format=None, pbar_color='green',
                            validate=True, stream_download=False, indent=None, **kwargs):
-    # noinspection PyShadowingNames
+    # noinspection PyShadowingNames,unresolved-references
     """
     Downloads a file from a valid URL with optional progress tracking and validation.
 
@@ -515,23 +523,34 @@ def download_file_from_url(url, path_to_file, if_exists='replace', max_retries=5
     **Examples**::
 
         >>> from pyhelpers.ops import download_file_from_url
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from PIL import Image
         >>> import os
+
         >>> url = 'https://www.python.org/static/community_logos/python-logo-master-v3-TM.png'
-        >>> path_to_img = cd("tests", "images", "ops-download_file_from_url-demo.png")
+
+        >>> # Create an isolated directory for the example output.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> path_to_img = cd(example_output_dir, "ops-download_file_from_url-demo.png")
+
         >>> # Check if "python-logo.png" exists at the specified path
         >>> os.path.exists(path_to_img)
         False
+
         >>> # Download the .png file
         >>> download_file_from_url(url, path_to_img, verbose=True, pbar_color='green')
         Downloading "ops-download_file_from_url-demo.png" 100%|██████████| 83.6k/83.6k | ...
-          Saving "ops-download_file_from_url-demo.png" to "./tests/images/" ... Done.
+          Saving "ops-download_file_from_url-demo.png" to "./pyhelpers_tutorial/data/" ... Done.
+
         >>> # If download is successful, check again:
         >>> os.path.exists(path_to_img)
         True
         >>> img = Image.open(path_to_img)
         >>> img.show()  # as illustrated below
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting ./pyhelpers_tutorial ... Done.
 
     .. figure:: ../_images/ops-download_file_from_url-demo.*
         :name: ops-download_file_from_url-demo
