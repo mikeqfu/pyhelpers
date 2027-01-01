@@ -1,7 +1,8 @@
 """
-Test the module ``_cache.py``
+Test the :mod:`pyhelpers._cache` module.
 """
 
+import importlib
 import os
 import sys
 from pathlib import Path
@@ -34,7 +35,7 @@ def test__check_dependency(mocker):
     assert result.__name__ == 'os'
 
     # Test alias resolution (beautifulSoup4 -> bs4)
-    mock_import = mocker.patch('pyhelpers._cache.importlib.import_module')
+    mock_import = mocker.patch.object(importlib, 'import_module')
 
     mock_bs4 = mocker.MagicMock()
     mock_bs4.__name__ = 'bs4'
@@ -196,41 +197,41 @@ def test__normalize_token():
 def test__normalize_path():
     """Test :func:`~pyhelpers._cache._normalize_path`."""
 
-    test_path_1 = "tests\\data\\dat.csv"
-    expected_output_1 = "tests/data/dat.csv"
+    test_path_1 = "sample\\data\\example.csv"
+    expected_output_1 = "sample/data/example.csv"
 
     # Default behavior: mixed/backslash separators normalized to forward slashes
     assert _normalize_path(test_path_1) == expected_output_1
     # `prepend_dot=True` prepends "./" to a bare relative path
-    assert _normalize_path(test_path_1, prepend_dot=True) == "./tests/data/dat.csv"
+    assert _normalize_path(test_path_1, prepend_dot=True) == "./sample/data/example.csv"
 
     # Repeated separators are collapsed; bytes input is decoded correctly
-    test_path_2 = b"tests//data/dat.csv"
+    test_path_2 = b"sample//data/example.csv"
     assert _normalize_path(test_path_2) == expected_output_1
 
     # `prepend_dot=True` is a no-op for an already dot-relative path, on every platform
-    assert _normalize_path("./tests/data", prepend_dot=True) == "./tests/data"
+    assert _normalize_path("./sample/data", prepend_dot=True) == "./sample/data"
     # A leading "/" is absolute on POSIX (untouched) but drive-relative on Windows
-    expected = "./tests/data" if os.name == "nt" else "/tests/data"
-    assert _normalize_path("/tests/data", prepend_dot=True) == expected
+    expected = "./sample/data" if os.name == "nt" else "/sample/data"
+    assert _normalize_path("/sample/data", prepend_dot=True) == expected
     # A drive-letter path is absolute only on Windows
-    expected = "C:/tests/data" if os.name == "nt" else "./C:/tests/data"
-    assert _normalize_path("C:\\tests\\data", prepend_dot=True) == expected
+    expected = "C:/sample/data" if os.name == "nt" else "./C:/sample/data"
+    assert _normalize_path("C:\\sample\\data", prepend_dot=True) == expected
 
     # Verify isolated dot and double-dot paths are correctly resolved under prepend instructions
     assert _normalize_path(".", prepend_dot=True) == "."
     assert _normalize_path("..", prepend_dot=True) == ".."
 
     # `sep` controls the separator used in the string output, and is platform-dependent
-    test_path_3 = Path("tests\\data/dat.csv")
+    test_path_3 = Path("sample\\data/example.csv")
     path_1 = _normalize_path(test_path_3, sep=os.sep)
     path_2 = _normalize_path(test_path_3, sep=os.sep, prepend_dot=True)
     if os.name == "nt":
         assert path_1 == test_path_1
-        assert path_2 == ".\\tests\\data\\dat.csv"
+        assert path_2 == ".\\sample\\data\\example.csv"
     else:
         assert path_1 == expected_output_1
-        assert path_2 == "./tests/data/dat.csv"
+        assert path_2 == "./sample/data/example.csv"
 
     # `as_str=False` returns a `pathlib.Path` and ignores string parameters completely
     path_obj = _normalize_path(test_path_1, as_str=False)
