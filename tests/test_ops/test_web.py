@@ -49,7 +49,7 @@ def test_load_user_agent_strings(capfd, update):
         out, _ = capfd.readouterr()
         assert "Updating the backup data of user-agent strings" in out and "Done." in out
 
-    assert set(uas.keys()) == {'Chrome', 'Firefox', 'Safari', 'Edge', 'Internet Explorer', 'Opera'}
+    assert set(uas) == {'Chrome', 'Firefox', 'Safari', 'Edge', 'Internet Explorer', 'Opera'}
     assert isinstance(uas['Chrome'], list)
 
     uas_list = load_user_agent_strings(shuffled=True, flattened=True)
