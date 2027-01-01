@@ -18,7 +18,7 @@ from pyhelpers.store.loaders import load_csr_matrix, load_csv, load_data, load_g
     load_parquet, load_spreadsheets
 
 
-def test_load_csv(monkeypatch):
+def test_load_csv(monkeypatch, tmp_path):
     csv_buffer = io.StringIO(
         "City,Coordinates,Coordinates\n,Longitude,Latitude\n"
         "London,-0.1276474,51.5073219\nBirmingham,-1.9026911,52.4796992\n"
@@ -31,14 +31,33 @@ def test_load_csv(monkeypatch):
 
     with monkeypatch.context() as patch:
         # noinspection unresolved-references
-        patch.setattr(pd, "read_csv", _raise_parser_error)
-        csv_data = load_csv(csv_buffer, header=[0, 1], index_col=0)
+        patch.setattr(pd, 'read_csv', _raise_parser_error)
+        csv_data = load_csv(csv_buffer, header=[0, 1], index_col=0, verbose=True)
 
     assert isinstance(csv_data, pd.DataFrame)
     assert csv_data.index.tolist() == ["London", "Birmingham", "Manchester", "Leeds"]
     assert csv_data.columns.tolist() == [("Coordinates", "Longitude"), ("Coordinates", "Latitude")]
     assert csv_data.loc["London", ("Coordinates", "Longitude")] == "-0.1276474"
     assert csv_data.loc["Leeds", ("Coordinates", "Latitude")] == "53.7974185"
+
+    # Exercise the manual fallback for files on disk and for a file without a header.
+    csv_path = tmp_path / "fallback.csv"
+    csv_path.write_text("City,Value\nLondon,1\n", encoding="utf-8")
+    headerless_csv_path = tmp_path / "headerless.csv"
+    headerless_csv_path.write_text("London,1\nBirmingham,2\n", encoding="utf-8")
+    with monkeypatch.context() as patch:
+        # noinspection unresolved-references
+        patch.setattr(pd, 'read_csv', _raise_parser_error)
+        csv_data = load_csv(csv_path)
+        headerless_csv_data = load_csv(headerless_csv_path, header=None)
+
+    pd.testing.assert_frame_equal(
+        csv_data, pd.DataFrame([["London", "1"]], columns=["City", "Value"])
+    )
+    pd.testing.assert_frame_equal(
+        headerless_csv_data,
+        pd.DataFrame([["London", "1"], ["Birmingham", "2"]]),
+    )
 
     # Preserve pandas' parsing error when fallback parsing also fails.
     invalid_csv_buffer = io.StringIO(r"City,Coordinates,Coordinates\n,Longitude,Latitude\n")
