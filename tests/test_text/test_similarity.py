@@ -4,7 +4,10 @@ Tests the :mod:`~pyhelpers.text.similarity` submodule.
 
 import pytest
 
-from pyhelpers.text.similarity import *
+from pyhelpers.text.similarity import (cosine_similarity_between_texts,
+                                       euclidean_distance_between_texts,
+                                       find_matched_str,
+                                       find_similar_str)
 
 
 def test_euclidean_distance_between_texts():
