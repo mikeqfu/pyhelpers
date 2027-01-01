@@ -238,7 +238,8 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     :rtype: None
     """
 
-    test_xlsx_path = store_data_dir / "dat.xlsx"
+    test_xlsx_path = tmp_path / "dat.xlsx"
+    shutil.copy2(store_data_dir / "dat.xlsx", test_xlsx_path)
 
     # Mock subprocess.run so _xlsx_to_csv executes its internal lines safely
     completed_process = subprocess.CompletedProcess(args=[], returncode=0)
