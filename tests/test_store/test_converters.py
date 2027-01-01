@@ -13,7 +13,7 @@ import pytest
 
 from pyhelpers._cache import _format_display_path, _get_relative_path, _normalize_path, \
     example_dataframe
-from pyhelpers.store.converters import markdown_to_rst, seven_zip, unzip, xlsx_to_csv
+from pyhelpers.store.converters import _xlsx_to_csv, markdown_to_rst, seven_zip, unzip, xlsx_to_csv
 from pyhelpers.store.loaders import load_csv
 from tests.conftest import requires_pandoc
 
@@ -29,6 +29,11 @@ def test_unzip(tmp_path, capfd):
     assert f'Extracting {_format_display_path(_get_relative_path(path_to_zip_file))}' in out
     assert f' to "{_normalize_path(output_dir)}' in out and "Done." in out
     assert (output_dir / "zipped.txt").read_text(encoding='utf-8') == "test"
+
+    invalid_zip = tmp_path / "invalid.zip"
+    invalid_zip.write_text("not a zip archive", encoding='utf-8')
+    with pytest.raises(zipfile.BadZipFile):
+        unzip(invalid_zip, raise_error=True)
 
 
 @pytest.mark.parametrize(('as_str', 'expected_type'), [(None, Path), (False, Path), (True, str)])
@@ -89,6 +94,36 @@ def test_seven_zip(file_ext, tmp_path, verbose, as_str, expected_type, capfd):
     with pytest.raises(FileNotFoundError) as exc_info:
         seven_zip(path_to_archive, output_dir, raise_error=True, seven_zip_exe='one_zip.exe')
     assert '"7-Zip" (https://www.7-zip.org/) is required' in str(exc_info.value)
+
+
+def test_seven_zip_mocked(tmp_path, mocker):
+    path_to_archive = tmp_path / "archive.zip"
+    output_dir = tmp_path / "archive"
+    mock_find = mocker.patch(
+        'pyhelpers.store.converters._find_file_path', return_value=(True, "7z")
+    )
+    mock_run = mocker.patch(
+        'pyhelpers.store.converters.subprocess.run',
+        return_value=subprocess.CompletedProcess(args=[], returncode=0),
+    )
+
+    returned_path = seven_zip(path_to_archive, return_output_dir=True)
+
+    assert returned_path == output_dir
+    assert mock_run.call_args.args[0] == [
+        "7z", "x", str(path_to_archive), f"-o{output_dir}", "-aoa", "-bso0", "-bsp0"
+    ]
+    assert seven_zip(path_to_archive) is None
+
+    mock_run.side_effect = RuntimeError("7-Zip failed")
+    with pytest.raises(RuntimeError, match="7-Zip failed"):
+        seven_zip(path_to_archive, raise_error=True)
+    mock_run.side_effect = None
+
+    mock_find.return_value = (False, None)
+    assert seven_zip(path_to_archive) is None
+    with pytest.raises(FileNotFoundError, match="7-Zip"):
+        seven_zip(path_to_archive, raise_error=True)
 
 
 @requires_pandoc
@@ -152,6 +187,50 @@ def test_markdown_to_rst(engine, tmp_path, capfd):
     assert '"Pandoc" (https://pandoc.org/) is required to proceed' in out
 
 
+def test_markdown_to_rst_failure(tmp_path, capfd, mocker):
+    path_to_md_file = tmp_path / "readme.md"
+    path_to_md_file.write_text("# Example", encoding="utf-8")
+    path_to_rst_file = tmp_path / "readme.rst"
+    mocker.patch('pyhelpers.store.converters._find_file_path', return_value=(False, None))
+    mock_convert = mocker.patch(
+        'pyhelpers.store.converters._markdown_to_rst_by_pypandoc', return_value=-2
+    )
+
+    markdown_to_rst(path_to_md_file, path_to_rst_file, engine='pypandoc', verbose=True)
+    out, _ = capfd.readouterr()
+    assert "Converting" in out and "Failed." in out
+    mock_convert.assert_called_once()
+
+    mock_convert.side_effect = RuntimeError("conversion failed")
+    with pytest.raises(RuntimeError, match="conversion failed"):
+        markdown_to_rst(
+            path_to_md_file, path_to_rst_file, engine='pypandoc', raise_error=True
+        )
+
+    mock_convert.side_effect = None
+    mock_convert.return_value = 0
+    markdown_to_rst(path_to_md_file, path_to_rst_file, engine='pypandoc')
+
+
+def test_markdown_to_rst_pypandoc_extra_args(tmp_path, mocker):
+    path_to_md_file = tmp_path / "readme.md"
+    path_to_md_file.write_text("# Example", encoding="utf-8")
+    path_to_rst_file = tmp_path / "readme.rst"
+    mocker.patch('pyhelpers.store.converters._find_file_path', return_value=(False, None))
+    mock_pandoc = mocker.Mock()
+    mock_pandoc.convert_file.return_value = ""
+    mocker.patch('pyhelpers.store.converters._check_dependencies', return_value=mock_pandoc)
+    extra_args = ["--standalone"]
+
+    markdown_to_rst(
+        path_to_md_file, path_to_rst_file, engine='pypandoc', extra_args=extra_args
+    )
+
+    extra_args = mock_pandoc.convert_file.call_args.kwargs['extra_args']
+    assert extra_args[0] == "--standalone"
+    assert "--wrap=preserve" in extra_args[-1]
+
+
 @pytest.mark.parametrize('engine', [
     pytest.param(
         None,
@@ -163,7 +242,7 @@ def test_markdown_to_rst(engine, tmp_path, capfd):
     'xlsx2csv'
 ])
 @pytest.mark.parametrize('header', [0, None])
-def test_xlsx_to_csv(store_data_dir, engine, header, capfd):
+def test_xlsx_to_csv(store_data_dir, engine, header, capfd, tmp_path):
     """
     Integration test verifying end-to-end conversion and DataFrame equality.
 
@@ -175,6 +254,8 @@ def test_xlsx_to_csv(store_data_dir, engine, header, capfd):
     :type header: int | None
     :param capfd: Pytest fixture capturing standard stdout and stderr streams.
     :type capfd: _pytest.capture.CaptureFixture
+    :param tmp_path: Pytest fixture providing a temporary directory path.
+    :type tmp_path: pathlib.Path
     :return: ``None``
     :rtype: None
     """
@@ -215,8 +296,79 @@ def test_xlsx_to_csv(store_data_dir, engine, header, capfd):
 
     assert data.astype(float).round(4).equals(example_dataframe().astype(float).round(4))
 
+    if engine == 'xlsx2csv' and header == 0:
+        xlsx_path = tmp_path / "workbook.xlsx"
+        first_sheet = pd.DataFrame({"value": [1]})
+        second_sheet = pd.DataFrame({"value": [2]})
+        with pd.ExcelWriter(xlsx_path) as writer:
+            first_sheet.to_excel(writer, sheet_name="First", index=False)
+            second_sheet.to_excel(writer, sheet_name="Second", index=False)
+
+        csv_path = tmp_path / "selected.csv"
+        returned_path = xlsx_to_csv(
+            xlsx_path, csv_path, engine='xlsx2csv', sheet_name="Second"
+        )
+        assert returned_path == csv_path
+        assert isinstance(returned_path, Path)
+        pd.testing.assert_frame_equal(load_csv(csv_path), second_sheet)
+
+        assert xlsx_to_csv(
+            xlsx_path, csv_path, engine='xlsx2csv', sheet_name="First", if_exists='pass'
+        ) == csv_path
+        pd.testing.assert_frame_equal(load_csv(csv_path), second_sheet)
+
+        string_path = tmp_path / "first.csv"
+        returned_string_path = xlsx_to_csv(
+            xlsx_path, string_path, engine='xlsx2csv', sheet_name=1, as_str=True
+        )
+        assert returned_string_path == str(string_path)
+        assert isinstance(returned_string_path, str)
+        pd.testing.assert_frame_equal(load_csv(string_path), first_sheet)
+
+        assert xlsx_to_csv(
+            xlsx_path, string_path, engine='xlsx2csv', ret_null=True
+        ) is None
+        with pytest.raises(ValueError, match="positive 1-based"):
+            xlsx_to_csv(xlsx_path, engine='xlsx2csv', sheet_name=0, raise_error=True)
+
     if engine is None:
         os.remove(temp_csv)
+
+
+def test_xlsx_to_csv_uses_xlsx2csv_by_default_on_posix(tmp_path, mocker):
+    xlsx_path = tmp_path / "source.xlsx"
+    csv_path = tmp_path / "output.csv"
+    xlsx2csv_module = mocker.Mock()
+    xlsx2csv_module.Xlsx2csv.return_value.convert.side_effect = (
+        lambda output, **kwargs: csv_path.write_text("value\n1\n", encoding='utf-8')
+    )
+    mocker.patch('pyhelpers.store.converters.os.name', 'posix')
+    mocker.patch(
+        'pyhelpers.store.converters._xlsx_to_csv_prep',
+        return_value=(None, csv_path),
+    )
+    mocker.patch(
+        'pyhelpers.store.converters._check_dependencies', return_value=xlsx2csv_module
+    )
+
+    returned_path = xlsx_to_csv(str(xlsx_path), str(csv_path))
+
+    assert returned_path == csv_path
+    xlsx2csv_module.Xlsx2csv.assert_called_once_with(xlsxfile=str(xlsx_path))
+    xlsx2csv_module.Xlsx2csv.return_value.convert.assert_called_once_with(
+        str(csv_path), sheetid=1, sheetname=None
+    )
+    assert csv_path.read_text(encoding='utf-8') == "value\n1\n"
+
+    vbscript_path = tmp_path / "convert.vbs"
+    mock_run = mocker.patch(
+        'pyhelpers.store.converters.subprocess.run',
+        return_value=subprocess.CompletedProcess(args=[], returncode=0),
+    )
+    assert _xlsx_to_csv(xlsx_path, csv_path, vbscript=vbscript_path) == 0
+    assert mock_run.call_args.args[0][:4] == [
+        "wine", "cscript.exe", "//Nologo", str(vbscript_path)
+    ]
 
 
 def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
@@ -283,6 +435,41 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
                 str(test_xlsx_path), str(expected_path)
             ]
             capfd.readouterr()
+
+    custom_vbscript = tmp_path / "custom.vbs"
+    custom_csv_path = tmp_path / "custom.csv"
+    custom_csv_path.write_text("existing output", encoding='utf-8')
+    assert xlsx_to_csv(
+        test_xlsx_path, custom_csv_path, vbscript=custom_vbscript
+    ) == custom_csv_path
+    assert mock_run.call_args.args[0][2] == str(custom_vbscript)
+
+    int_sheet_csv_path = tmp_path / "int-sheet.csv"
+    assert xlsx_to_csv(
+        test_xlsx_path, int_sheet_csv_path, engine='vbscript', sheet_name=2
+    ) == int_sheet_csv_path
+    assert mock_run.call_args.args[0][-1] == "2"
+
+    existing_csv_path = test_xlsx_path.with_suffix(".csv")
+    existing_csv_path.write_text("existing output", encoding='utf-8')
+    assert xlsx_to_csv(
+        test_xlsx_path, "", if_exists='pass', verbose=False
+    ) == existing_csv_path
+    assert xlsx_to_csv(test_xlsx_path, engine='unsupported') is None
+
+    xlsx2csv_module = mocker.Mock()
+    xlsx2csv_module.Xlsx2csv.return_value.convert.side_effect = (
+        lambda output, **kwargs: Path(output).write_text("column\nvalue\n", encoding='utf-8')
+    )
+    mocker.patch(
+        'pyhelpers.store.converters._check_dependencies', return_value=xlsx2csv_module
+    )
+    csv_output_path = tmp_path / "xlsx2csv.csv"
+    csv_path = xlsx_to_csv(
+        test_xlsx_path, csv_output_path, engine='xlsx2csv', verbose=False
+    )
+    assert csv_path == csv_output_path
+    assert csv_output_path.read_text(encoding='utf-8') == "column\nvalue\n"
 
     # 2. Test VBScript failure branch (ret_code != 0)
     mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=1)
