@@ -2,7 +2,7 @@ import matplotlib.cm
 import matplotlib.pyplot as plt
 import pytest
 
-from pyhelpers.viz.color_utils import *
+from pyhelpers.viz.color_utils import cmap_discretization, color_bar_index
 
 
 def test_cmap_discretization():

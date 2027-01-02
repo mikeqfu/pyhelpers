@@ -2,22 +2,72 @@
 Test the module :mod:`~pyhelpers.store.loaders`.
 """
 
+import io
 import logging
 import warnings
 
 import geopandas as gpd
+import joblib
 import pandas as pd
 import pytest
 import sklearn.linear_model
 from shapely.geometry import Point
 
 from pyhelpers._cache import _format_display_path, _get_relative_path, example_dataframe
-from pyhelpers.store.loaders import load_csr_matrix, load_data, load_geopackage, load_parquet, \
-    load_spreadsheets
+from pyhelpers.store.loaders import load_csr_matrix, load_csv, load_data, load_geopackage, \
+    load_parquet, load_spreadsheets
 
 
-def test_load_spreadsheets(dat_dir, capfd):
-    path_to_xlsx = dat_dir / "dat.xlsx"
+def test_load_csv(monkeypatch, tmp_path):
+    csv_buffer = io.StringIO(
+        "City,Coordinates,Coordinates\n,Longitude,Latitude\n"
+        "London,-0.1276474,51.5073219\nBirmingham,-1.9026911,52.4796992\n"
+        "Manchester,-2.2451148,53.4794892\nLeeds,-1.5437941,53.7974185\n"
+    )
+
+    # noinspection unused-parameter
+    def _raise_parser_error(*args, **kwargs):
+        raise pd.errors.ParserError("Force the manual CSV fallback.")
+
+    with monkeypatch.context() as patch:
+        # noinspection unresolved-references
+        patch.setattr(pd, 'read_csv', _raise_parser_error)
+        csv_data = load_csv(csv_buffer, header=[0, 1], index_col=0, verbose=True)
+
+    assert isinstance(csv_data, pd.DataFrame)
+    assert csv_data.index.tolist() == ["London", "Birmingham", "Manchester", "Leeds"]
+    assert csv_data.columns.tolist() == [("Coordinates", "Longitude"), ("Coordinates", "Latitude")]
+    assert csv_data.loc["London", ("Coordinates", "Longitude")] == "-0.1276474"
+    assert csv_data.loc["Leeds", ("Coordinates", "Latitude")] == "53.7974185"
+
+    # Exercise the manual fallback for files on disk and for a file without a header.
+    csv_path = tmp_path / "fallback.csv"
+    csv_path.write_text("City,Value\nLondon,1\n", encoding="utf-8")
+    headerless_csv_path = tmp_path / "headerless.csv"
+    headerless_csv_path.write_text("London,1\nBirmingham,2\n", encoding="utf-8")
+    with monkeypatch.context() as patch:
+        # noinspection unresolved-references
+        patch.setattr(pd, 'read_csv', _raise_parser_error)
+        csv_data = load_csv(csv_path)
+        headerless_csv_data = load_csv(headerless_csv_path, header=None)
+
+    pd.testing.assert_frame_equal(
+        csv_data, pd.DataFrame([["London", "1"]], columns=["City", "Value"])
+    )
+    pd.testing.assert_frame_equal(
+        headerless_csv_data,
+        pd.DataFrame([["London", "1"], ["Birmingham", "2"]]),
+    )
+
+    # Preserve pandas' parsing error when fallback parsing also fails.
+    invalid_csv_buffer = io.StringIO(r"City,Coordinates,Coordinates\n,Longitude,Latitude\n")
+
+    with pytest.raises(pd.errors.ParserError, match="header"):
+        load_csv(invalid_csv_buffer, header=[0, 1], index_col=0, raise_error=True)
+
+
+def test_load_spreadsheets(store_data_dir, capfd):
+    path_to_xlsx = store_data_dir / "dat.xlsx"
 
     wb_data = load_spreadsheets(path_to_xlsx, verbose=True, index_col=0)
     out, _ = capfd.readouterr()
@@ -232,7 +282,7 @@ def test_load_geopackage(tmp_path):
         load_geopackage(non_existent_path, raise_error=True)
 
 
-def test_load_csr_matrix(dat_dir, capfd):
+def test_load_csr_matrix(tmp_path, capfd):
     import scipy.sparse
 
     data_ = [1, 2, 3, 4, 5, 6]
@@ -245,7 +295,8 @@ def test_load_csr_matrix(dat_dir, capfd):
     assert list(csr_mat.indices) == indices_
     assert list(csr_mat.indptr) == indptr_
 
-    path_to_csr_npz = dat_dir / "dat.npz"
+    path_to_csr_npz = tmp_path / "dat.npz"
+    scipy.sparse.save_npz(path_to_csr_npz, csr_mat)
 
     csr_mat_ = load_csr_matrix(path_to_csr_npz, verbose=True)
     out, _ = capfd.readouterr()
@@ -270,7 +321,7 @@ def test_load_csr_matrix(dat_dir, capfd):
     ]
 )
 @pytest.mark.parametrize('engine', ['ujson', 'orjson', 'rapidjson', None])
-def test_load_data(dat_dir, file_ext, engine, capfd, caplog):
+def test_load_data(store_data_dir, file_ext, engine, capfd, caplog, tmp_path):
     # Suppress the joblib NumPy array shape assignment warning
     warnings.filterwarnings(
         action="ignore",
@@ -280,7 +331,10 @@ def test_load_data(dat_dir, file_ext, engine, capfd, caplog):
 
     original_data = example_dataframe()
 
-    path_to_file = dat_dir / f"dat{file_ext}"
+    path_to_file = store_data_dir / f"dat{file_ext}"
+    if file_ext == ".joblib":
+        path_to_file = tmp_path / path_to_file.name
+        joblib.dump(sklearn.linear_model.LinearRegression(), path_to_file)
 
     args = {'path_to_file': path_to_file, 'verbose': True}
     if file_ext.endswith((".csv", ".xlsx", ".ods", ".feather")):

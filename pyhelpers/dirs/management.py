@@ -5,6 +5,7 @@ Utilities for file system discovery, resource management and directory operation
 import collections.abc
 import os
 import shutil
+from pathlib import Path
 
 from .._cache import _confirmed, _format_display_path, _get_relative_path, _normalize_path, \
     _print_failure_message
@@ -231,7 +232,8 @@ def delete_dir(dir_path, confirmation_required=True, verbose=False, indent=2, ra
 
 
 def get_file_paths(dir_path, file_ext=None, incl_subdir=False, abs_path=False, normalized=True,
-                   prepend_dot=False):
+                   prepend_dot=False, as_str=False):
+    # noinspection unresolved-references
     """
     Get the paths of files in a directory, optionally filtered by file extension.
 
@@ -257,54 +259,50 @@ def get_file_paths(dir_path, file_ext=None, incl_subdir=False, abs_path=False, n
     :type normalized: bool
     :param prepend_dot: If ``True``, prepends ``"./"`` to a relative pathname that doesn't
         already have a dot-relative or absolute prefix. Only takes effect when
-        ``normalized=True``. Defaults to ``False``.
+        ``normalized=True`` and ``as_str=True``. Defaults to ``False``.
     :type prepend_dot: bool
+    :param as_str: Whether to return paths as strings. If ``False``, returns
+        ``pathlib.Path`` objects. Defaults to ``False``.
+    :type as_str: bool
     :return: List of file pathnames matching the criteria.
-    :rtype: list[str]
+    :rtype: list[str] | list[pathlib.Path]
 
     **Examples**::
 
-        >>> from pyhelpers.dirs import get_file_paths, delete_dir
+        >>> from pyhelpers.dirs import get_file_paths
         >>> from pyhelpers.store import unzip
         >>> import os
+        >>> import shutil
+        >>> import tempfile
+        >>> import zipfile
+        >>> from pathlib import Path
 
-        >>> test_dat_dir = "tests/data"
+        >>> test_dat_dir = Path(tempfile.mkdtemp())
+        >>> _ = (test_dat_dir / "dat.txt").write_text("sample", encoding='utf-8')
+        >>> zip_file_path = test_dat_dir / "dat.zip"
+        >>> with zipfile.ZipFile(zip_file_path, mode='w') as archive:
+        ...     archive.writestr("zipped.txt", "test")
 
-        >>> # Get all files in the directory (without subdirectories) on Windows
-        >>> get_file_paths(test_dat_dir, prepend_dot=True)
-        ['./tests/data/dat.7z',
-         './tests/data/dat.csv',
-         './tests/data/dat.feather',
-         './tests/data/dat.gold.parquet',
-         './tests/data/dat.gpkg',
-         './tests/data/dat.joblib',
-         './tests/data/dat.json',
-         './tests/data/dat.npz',
-         './tests/data/dat.ods',
-         './tests/data/dat.parquet',
-         './tests/data/dat.pickle',
-         './tests/data/dat.pickle.bz2',
-         './tests/data/dat.pickle.gz',
-         './tests/data/dat.pickle.xz',
-         './tests/data/dat.processed.pkl.xz',
-         './tests/data/dat.txt',
-         './tests/data/dat.xlsx',
-         './tests/data/dat.zip']
+        >>> sorted(p.name for p in get_file_paths(test_dat_dir))
+        ['dat.txt', 'dat.zip']
 
-        >>> get_file_paths(test_dat_dir, file_ext=".txt")
-        ['tests/data/dat.txt']
+        >>> [p.name for p in get_file_paths(test_dat_dir, file_ext=".txt")]
+        ['dat.txt']
 
-        >>> output_dir = unzip('tests/data/dat.zip', return_output_dir=True)
-        >>> os.listdir(output_dir)
+        >>> all(isinstance(p, Path) for p in get_file_paths(test_dat_dir))
+        True
+
+        >>> all(isinstance(p, str) for p in get_file_paths(test_dat_dir, as_str=True))
+        True
+
+        >>> output_dir = unzip(zip_file_path, return_output_dir=True)
+        >>> [p.name for p in output_dir.iterdir()]
         ['zipped.txt']
 
-        >>> # Get absolute paths of all files contained in the folder (incl. all subdirectories)
-        >>> get_file_paths(test_dat_dir, file_ext="txt", incl_subdir=True, abs_path=True)
-        ['<Parent directories>/tests/data/dat.txt',
-         '<Parent directories>/tests/data/dat/zipped.txt']
+        >>> sorted(p.name for p in get_file_paths(test_dat_dir, incl_subdir=True))
+        ['dat.txt', 'dat.zip', 'zipped.txt']
 
-        >>> delete_dir(output_dir, confirmation_required=False, verbose=True)
-        Deleting "tests/data/dat/" ... Done.
+        >>> shutil.rmtree(test_dat_dir)
     """
 
     if incl_subdir:
@@ -330,6 +328,10 @@ def get_file_paths(dir_path, file_ext=None, incl_subdir=False, abs_path=False, n
         file_pathnames = [os.path.abspath(p) for p in file_pathnames]
 
     if normalized:
-        file_pathnames = [_normalize_path(p, prepend_dot=prepend_dot) for p in file_pathnames]
+        file_pathnames = [
+            _normalize_path(p, as_str=as_str, prepend_dot=prepend_dot) for p in file_pathnames
+        ]
+    elif not as_str:
+        file_pathnames = [Path(p) for p in file_pathnames]
 
     return file_pathnames

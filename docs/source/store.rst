@@ -31,6 +31,8 @@ Saving data
     save_json
     save_joblib
     save_feather
+    save_parquet
+    save_geopackage
     save_svg_as_emf
     save_fig
     save_figure
@@ -50,6 +52,8 @@ Loading data
     load_json
     load_joblib
     load_feather
+    load_parquet
+    load_geopackage
     load_csr_matrix
     load_data
 

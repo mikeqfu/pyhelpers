@@ -80,7 +80,6 @@ def test__set_index():
     # Actual MultiIndex: Mixed types
     example_df_multi_real = _set_index(example_df_res, index_col=['City', 1])
     assert isinstance(example_df_multi_real.index, pd.MultiIndex)
-    # noinspection PyUnresolvedReferences
     assert list(example_df_multi_real.index.names) == ['City', 'Longitude']
 
     # Error Handling: Missing column

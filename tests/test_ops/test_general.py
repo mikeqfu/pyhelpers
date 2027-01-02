@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from pyhelpers.dbms import PostgreSQL
-from pyhelpers.ops.general import benchmark_functions, confirmed, func_running_time, \
+from pyhelpers.ops.general import benchmark_functions, confirmed, eval_dtype, func_running_time, \
     get_ansi_color_code, get_git_branch, get_obj_attr, get_project_structure, hash_password, \
     verify_password
 
@@ -47,8 +47,6 @@ def test_get_obj_attr(col_names, as_dataframe):
 
 
 def test_eval_dtype():
-    from pyhelpers.ops import eval_dtype
-
     val_1 = '1'
     origin_val = eval_dtype(val_1)
     assert origin_val == 1
@@ -62,11 +60,13 @@ def test_hash_password():
     test_pwd = 'test%123'
     salt_size_ = 16
     sk = hash_password(password=test_pwd, salt_size=salt_size_)  # salt and key
+    assert sk is not None
     salt_data, key_data = sk[:salt_size_].hex(), sk[salt_size_:].hex()
     assert verify_password(password=test_pwd, salt=salt_data, key=key_data)
 
     test_pwd = b'test%123'
     sk = hash_password(password=test_pwd)
+    assert sk is not None
     salt_data, key_data = sk[:128].hex(), sk[128:].hex()
     assert verify_password(password=test_pwd, salt=salt_data, key=key_data)
 
@@ -170,7 +170,9 @@ def test_get_ansi_color_code(colours):
 
 @pytest.fixture
 def mock_project(tmp_path):
-    """Creates a mock directory structure for testing get_project_structure."""
+    """
+    Creates a mock directory structure for testing get_project_structure.
+    """
 
     # 1. Create structure for Example 1 (testing traversal/ignore)
     start_path_1 = tmp_path / "pyhelpers"
@@ -232,7 +234,11 @@ def test_get_project_structure(mock_project, capsys):
     out_file_path = mock_project["output_file"]
 
     # Run the function, suppressing console output and writing to a file
-    get_project_structure(start_path=my_project_path, print_in_console=False, out_file=out_file_path)
+    get_project_structure(
+        start_path=my_project_path,
+        print_in_console=False,
+        out_file=out_file_path
+    )
 
     # Check that stdout was empty during this run (use capsys again)
     # Note: If the function was run twice sequentially, capsys.readouterr()
@@ -257,7 +263,8 @@ def test_get_project_structure(mock_project, capsys):
     clean_file_content = file_content.replace('\\', '/').strip()
     clean_expected_file = expected_file_output.replace('\\', '/').strip()
 
-    assert clean_expected_file in clean_file_content, "File content does not match expected structure."
+    assert clean_expected_file in clean_file_content, \
+        "File content does not match expected structure."
     assert os.path.isfile(out_file_path)
 
 

@@ -21,7 +21,6 @@ from tests.conftest import requires_inkscape, requires_wkhtmltopdf
 
 @pytest.mark.parametrize('ext', [".pickle", ".pkl", ".gz", ".xz", ".bz2"])
 def test_save_pickle(ext, tmp_path, capfd):
-    # path_to_file = importlib.resources.files(__package__).joinpath("data/dat.pickle")
     filename = f'test_save_pickle{ext}'
     path_to_file = tmp_path / filename
 
@@ -71,7 +70,6 @@ def test_save_spreadsheets(tmp_path, capfd):
     dat = [example_dataframe(), example_dataframe().T]
     sheets = ['TestSheet1', 'TestSheet2']
 
-    # path_to_file = importlib.resources.files(__package__).joinpath("data/dat.xlsx")
     filename = "test_save_spreadsheets.xlsx"
     path_to_file = tmp_path / filename
 
@@ -112,7 +110,6 @@ def test_save_spreadsheets(tmp_path, capfd):
 
 @pytest.mark.parametrize('engine', [None, 'orjson', 'ujson', 'rapidjson'])
 def test_save_json(engine, tmp_path, capfd):
-    # path_to_file = importlib.resources.files(__package__).joinpath("data/dat.json")
     filename = "test_save_json.json"
     path_to_file = tmp_path / filename
 
@@ -140,7 +137,6 @@ def test_save_json(engine, tmp_path, capfd):
 
 
 def test_save_joblib(tmp_path, capfd):
-    # path_to_file = importlib.resources.files(__package__).joinpath("data/dat.joblib")
     dat = example_dataframe().to_numpy()
 
     filename = "test_save_joblib.joblib"
@@ -165,7 +161,6 @@ def test_save_joblib(tmp_path, capfd):
 def test_save_feather(index, tmp_path, capfd):
     dat = example_dataframe()
 
-    # path_to_file = importlib.resources.files(__package__).joinpath("data/dat.feather")
     filename = "test_save_feather.feather"
     path_to_file = tmp_path / filename
 
@@ -440,6 +435,7 @@ def test_save_data(ext, tmp_path, capfd, caplog):
             assert retrieved_dat.equals(dat)
         elif ext == ".gold.parquet":
             retrieved_dat = load_parquet(path_to_file)
+            # noinspection unresolved-references
             assert retrieved_dat.equals(dat)
 
 

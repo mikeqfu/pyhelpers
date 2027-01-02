@@ -91,15 +91,18 @@ def validate_filename(file_path, suffix_num=1):
 
         >>> from pyhelpers.dirs import validate_filename
         >>> import os
+        >>> import shutil
+        >>> import tempfile
 
-        >>> test_file_pathname = "tests/data/test.txt"
+        >>> test_dir_name = tempfile.mkdtemp()
+        >>> test_file_pathname = os.path.join(test_dir_name, "test.txt")
         >>> os.path.exists(test_file_pathname)
         False
 
         >>> # If the file does not exist, the function returns the same filename
         >>> file_pathname_0 = validate_filename(test_file_pathname)
-        >>> os.path.relpath(file_pathname_0)  # on Windows
-        'tests\\data\\test.txt'
+        >>> os.path.basename(file_pathname_0)
+        'test.txt'
 
         >>> # Create a file named "test.txt"
         >>> open(test_file_pathname, 'w').close()
@@ -108,8 +111,8 @@ def validate_filename(file_path, suffix_num=1):
 
         >>> # As "test.txt" exists, the function returns a new pathname ending with "test(1).txt"
         >>> file_pathname_1 = validate_filename(test_file_pathname)
-        >>> os.path.relpath(file_pathname_1)  # on Windows
-        'tests\\data\\test(1).txt'
+        >>> os.path.basename(file_pathname_1)
+        'test(1).txt'
 
         >>> # When "test(1).txt" exists, it returns a pathname of a file named "test(2).txt"
         >>> open(file_pathname_1, 'w').close()
@@ -117,12 +120,13 @@ def validate_filename(file_path, suffix_num=1):
         True
 
         >>> file_pathname_2 = validate_filename(test_file_pathname)
-        >>> os.path.relpath(file_pathname_2)  # on Windows
-        'tests\\data\\test(2).txt'
+        >>> os.path.basename(file_pathname_2)
+        'test(2).txt'
 
         >>> # Remove the created files
         >>> for x in [file_pathname_0, file_pathname_1]:
         ...     os.remove(x)
+        >>> shutil.rmtree(test_dir_name)
     """
 
     # Convert the path to standard Linux path
@@ -171,8 +175,14 @@ def check_files_exist(filenames, dir_path, verbose=False, **kwargs):
     **Examples**::
 
         >>> from pyhelpers.dirs import check_files_exist
+        >>> from pathlib import Path
+        >>> import shutil
+        >>> import tempfile
 
-        >>> test_dir_name = "tests/data"
+        >>> test_dir_name = tempfile.mkdtemp()
+        >>> test_dir = Path(test_dir_name)
+        >>> _ = (test_dir / "dat.csv").write_text("csv", encoding='utf-8')
+        >>> _ = (test_dir / "dat.txt").write_text("text", encoding='utf-8')
 
         >>> # Check if all required files exist in the directory
         >>> check_files_exist(["dat.csv", "dat.txt"], dir_path=test_dir_name)
@@ -182,6 +192,8 @@ def check_files_exist(filenames, dir_path, verbose=False, **kwargs):
         >>> check_files_exist(("dat.csv", "dat.txt", "dat_0.txt"), test_dir_name, verbose=True)
         Error: Required files are not satisfied, missing files are: ['dat_0.txt']
         False
+
+        >>> shutil.rmtree(test_dir_name)
     """
 
     dir_files = get_file_paths(dir_path=dir_path, file_ext="*", normalized=False, **kwargs)

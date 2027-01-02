@@ -165,33 +165,40 @@ def _check_saving_path(path, verbose=False, msg_prefix="", state_verb="Saving", 
     **Tests**::
 
         >>> from pyhelpers.store import _check_saving_path
-        >>> from pyhelpers.dirs import cd
-        >>> path = cd()
-        >>> _check_saving_path(path, verbose=True)
+        >>> from pathlib import Path
+        >>> import tempfile
+
+        >>> path = Path.cwd()
+        >>> _check_saving_path(path, verbose=True)  # doctest: +ELLIPSIS
         Traceback (most recent call last):
           ...
-            raise ValueError(f"The input '{path}' appears to be a directory, not a file path.")
-        ValueError: The input '<path>' appears to be a directory, not a file path.
+        ValueError: The input "..." appears to be a directory, not a file path.
+
         >>> path = "pyhelpers.txt"
-        >>> _check_saving_path(path, verbose=True); print("Passed.")
+        >>> _check_saving_path(path, verbose=True)
+        ... print("Passed.")
         Saving "pyhelpers.txt" ... Passed.
-        >>> path = cd("tests", "documents", "pyhelpers.txt")
-        >>> _check_saving_path(path, verbose=True); print("Passed.")
-        Saving "pyhelpers.txt" to "./tests/documents/" ... Passed.
-        >>> _check_saving_path(path, verbose=True, msg_wrap_limit=40); print("Passed.")
-        Saving "pyhelpers.txt" ...
-          to "./tests/documents/" ... Passed.
-        >>> path = "C:\\Windows\\pyhelpers.txt"
-        >>> _check_saving_path(path, verbose=2); print("Passed.")
+
+        >>> with tempfile.TemporaryDirectory() as temp_dir:
+        ...     path = Path(temp_dir) / "nested" / "pyhelpers.txt"
+        ...     _check_saving_path(path, verbose=True)
+        ...     print("Passed.")
+        Saving "pyhelpers.txt" to "<temporary-directory>" ... Passed.
+
+        >>> path = "C:/Windows/pyhelpers.txt"
+        >>> _check_saving_path(path, verbose=2)
+        ... print("Passed.")
         Saving "pyhelpers.txt" to "C:/Windows/" ... Passed.
-          Warning: "C:/Windows/pyhelpers.txt" is outside the current working directory.
-        >>> path = "C:\\pyhelpers.txt"
-        >>> _check_saving_path(path, verbose=2); print("Passed.")
+
+        >>> path = "C:/pyhelpers.txt"
+        >>> _check_saving_path(path, verbose=2)
+        ... print("Passed.")
         Saving "pyhelpers.txt" to "C:/" ... Passed.
-          Warning: "C:/pyhelpers.txt" is outside the current working directory.
-        >>> _check_saving_path(path, verbose=2, indent=4, msg_wrap_limit=30); print("Passed.")
-            Saving "pyhelpers.txt" to "C:/" ... Passed.
-              Warning: "C:/pyhelpers.txt" is outside the current working directory.
+
+        >>> _check_saving_path(path, verbose=2, indent=4, msg_wrap_limit=30)
+        ... print("Passed.")
+            Saving "pyhelpers.txt" ...
+              to "C:/" ... Passed.
     """
 
     file_path = Path(path).resolve()

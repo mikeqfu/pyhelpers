@@ -3,7 +3,6 @@ Global pytest configuration, availability checks and shared test fixtures.
 """
 
 import os
-import pathlib
 import shutil
 import socket
 
@@ -94,57 +93,23 @@ requires_mssql = pytest.mark.skipif(
 
 
 @pytest.fixture(scope='session')
-def dat_dir():
+def doc_dir(tmp_path_factory):
+    # noinspection GrazieInspection
     """
-    Return the absolute path to the test data assets directory.
+    Return a temporary directory for test documents.
 
-    :return: Path object pointing to ``tests/data/``.
-    :rtype: pathlib.Path
-
-    **Examples**::
-
-        >>> def test_csv_loading(dat_dir):
-        ...     csv_file = dat_dir / "dat.csv"
-        ...     assert csv_file.is_file()
-    """
-
-    return pathlib.Path(__file__).resolve().parent / "data"
-
-
-@pytest.fixture(scope='session')
-def doc_dir():
-    """
-    Return the absolute path to the test document assets directory.
-
-    :return: Path object pointing to ``tests/documents/``.
+    :return: Path object pointing to a temporary directory.
     :rtype: pathlib.Path
 
     **Examples**::
 
         >>> def test_doc_printing(doc_dir):
-        ...     pdf_file = doc_dir / "pyhelpers.pdf"
+        ...     pdf_file = doc_dir / "example.pdf"
+        ...     _ = pdf_file.write_bytes(b"example document")
         ...     assert pdf_file.is_file()
     """
 
-    return pathlib.Path(__file__).resolve().parent / "documents"
-
-
-@pytest.fixture(scope='session')
-def img_dir():
-    """
-    Return the absolute path to the test image assets directory.
-
-    :return: Path object pointing to ``tests/images/``.
-    :rtype: pathlib.Path
-
-    **Examples**::
-
-        >>> def test_img_saving(img_dir):
-        ...     png_file = img_dir / "store-save_fig-demo.png"
-        ...     assert png_file.is_file()
-    """
-
-    return pathlib.Path(__file__).resolve().parent / "images"
+    return tmp_path_factory.mktemp("documents")
 
 
 @pytest.fixture(scope='session')

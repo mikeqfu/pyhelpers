@@ -1,13 +1,14 @@
 """
-Tests the :mod:`~pyhelpers.text.utils` submodule.
+Tests the :mod:`~pyhelpers.text.preprocessing` submodule.
 """
 
 import functools
 
 import pytest
 
-from pyhelpers.text.preprocessing import *
-from pyhelpers.text.preprocessing import _english_numerals
+from pyhelpers.text.preprocessing import _english_numerals, calculate_idf, calculate_tfidf, \
+    clean_html_text, count_words, get_acronym, numeral_english_to_arabic, remove_punctuation, \
+    split_on_uppercase, vectorize_text
 
 
 def test_clean_html_text():

@@ -49,22 +49,22 @@ def normalize_path(path, sep="/", as_str=True, prepend_dot=False):
         >>> from pathlib import Path
         >>> import os
 
-        >>> path = "tests\\data\\dat.csv"
+        >>> path = "sample\\data\\example.csv"
         >>> normalize_path(path)
-        'tests/data/dat.csv'
+        'sample/data/example.csv'
 
         >>> normalize_path(path, prepend_dot=True)
-        './tests/data/dat.csv'
+        './sample/data/example.csv'
 
-        >>> path = "tests//data/dat.csv"
+        >>> path = "sample//data/example.csv"
         >>> normalize_path(path)
-        'tests/data/dat.csv'
+        'sample/data/example.csv'
 
-        >>> path = Path("tests\\data/dat.csv")  # Assuming Windows OS
+        >>> path = Path("sample\\data/example.csv")  # Assuming Windows OS
         >>> normalize_path(path, sep=os.sep)
-        'tests\\data\\dat.csv'
+        'sample\\data\\example.csv'
         >>> normalize_path(path, sep=os.sep, as_str=False)
-        WindowsPath('tests/data/dat.csv')
+        WindowsPath('sample/data/example.csv')
 
         >>> # on POSIX: absolute, untouched
         >>> normalize_path("/usr/bin", prepend_dot=True)

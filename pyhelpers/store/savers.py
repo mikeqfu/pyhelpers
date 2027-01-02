@@ -22,6 +22,7 @@ from ..ops.web import is_url
 
 
 def save_pickle(data, path_to_file, verbose=False, print_kwargs=None, raise_error=False, **kwargs):
+    # noinspection unresolved-references
     """
     Save data to a `pickle <https://docs.python.org/3/library/pickle.html>`_ file.
 
@@ -45,12 +46,17 @@ def save_pickle(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
     **Examples**::
 
         >>> from pyhelpers.store import save_pickle
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
+
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
+
         >>> pickle_dat = 1
-        >>> pickle_pathname = cd("tests", "data", "dat.pickle")
+        >>> pickle_pathname = cd(example_output_dir, "dat.pickle")
         >>> save_pickle(pickle_dat, pickle_pathname, verbose=True)
-        Saving "dat.pickle" to "./tests/data/" ... Done.
+        Saving "dat.pickle" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> # Get an example dataframe
         >>> pickle_dat = example_dataframe()
         >>> pickle_dat
@@ -60,8 +66,13 @@ def save_pickle(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
+
         >>> save_pickle(pickle_dat, pickle_pathname, verbose=True)
-        Updating "dat.pickle" in "./tests/data/" ... Done.
+        Updating "dat.pickle" in "pyhelpers_tutorial/data/" ... Done.
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
 
     .. tip::
 
@@ -105,6 +116,7 @@ def save_pickle(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
 def save_spreadsheet(data, path_to_file, sheet_name="Sheet1", index=False, engine=None,
                      delimiter=',', autofit_column_width=True, writer_kwargs=None,
                      verbose=False, print_kwargs=None, raise_error=False, **kwargs):
+    # noinspection unresolved-references
     """
     Save data to a spreadsheet file format
     (e.g. `CSV <https://en.wikipedia.org/wiki/Comma-separated_values>`_,
@@ -163,8 +175,12 @@ def save_spreadsheet(data, path_to_file, sheet_name="Sheet1", index=False, engin
     **Examples**::
 
         >>> from pyhelpers.store import save_spreadsheet
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
+
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
+
         >>> # Get an example dataframe
         >>> spreadsheet_dat = example_dataframe()
         >>> spreadsheet_dat
@@ -174,15 +190,22 @@ def save_spreadsheet(data, path_to_file, sheet_name="Sheet1", index=False, engin
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
-        >>> spreadsheet_pathname = cd("tests", "data", "dat.csv")
+
+        >>> spreadsheet_pathname = cd(example_output_dir, "dat.csv")
         >>> save_spreadsheet(spreadsheet_dat, spreadsheet_pathname, index=True, verbose=True)
-        Saving "dat.csv" to "./tests/data/" ... Done.
-        >>> spreadsheet_pathname = cd("tests", "data", "dat.xlsx")
+        Saving "dat.csv" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> spreadsheet_pathname = cd(example_output_dir, "dat.xlsx")
         >>> save_spreadsheet(spreadsheet_dat, spreadsheet_pathname, index=True, verbose=True)
-        Saving "dat.xlsx" to "./tests/data/" ... Done.
-        >>> spreadsheet_pathname = cd("tests", "data", "dat.ods")
+        Saving "dat.xlsx" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> spreadsheet_pathname = cd(example_output_dir, "dat.ods")
         >>> save_spreadsheet(spreadsheet_dat, spreadsheet_pathname, index=True, verbose=True)
-        Saving "dat.ods" to "./tests/data/" ... Done.
+        Saving "dat.ods" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     file_path, _, ext = _check_saving_path(
@@ -352,7 +375,7 @@ def _save_spreadsheets(data, sheet_names, cur_sheet_names, excel_writer, if_shee
 def save_spreadsheets(data, path_to_file, sheet_names, mode='w', if_sheet_exists=None,
                       autofit_column_width=True, writer_kwargs=None, verbose=False,
                       print_kwargs=None, raise_error=False, **kwargs):
-    # noinspection PyShadowingNames
+    # noinspection unresolved-references,shadowing-names
     """
     Save multiple dataframes to a multi-sheet `Microsoft Excel`_ (.xlsx, .xls) or
     `OpenDocument`_ (.ods) format file.
@@ -424,8 +447,10 @@ def save_spreadsheets(data, path_to_file, sheet_names, mode='w', if_sheet_exists
     **Examples**::
 
         >>> from pyhelpers.store import save_spreadsheets
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
         >>> data1 = example_dataframe()  # Get an example dataframe
         >>> data1
                     Longitude   Latitude
@@ -442,22 +467,22 @@ def save_spreadsheets(data, path_to_file, sheet_names, mode='w', if_sheet_exists
         >>> data = [data1, data2]
         >>> sheet_names = ['TestSheet1', 'TestSheet2']
         >>> # Save to ODS format (write mode)
-        >>> path_to_file = cd("tests", "data", "dat.ods")
+        >>> path_to_file = cd(example_output_dir, "dat.ods")
         >>> save_spreadsheets(
         ...     data, path_to_file=path_to_file, sheet_names=sheet_names, verbose=True)
-        Saving "dat.ods" to "./tests/data/" ...
+        Saving "dat.ods" to "pyhelpers_tutorial/data/" ...
           'TestSheet1' ... Done.
           'TestSheet2' ... Done.
         >>> # Save to XLSX format (append mode with interactive prompt)
-        >>> path_to_file = cd("tests", "data", "dat.xlsx")
+        >>> path_to_file = cd(example_output_dir, "dat.xlsx")
         >>> save_spreadsheets(
         ...     data, path_to_file=path_to_file, sheet_names=sheet_names, verbose=True)
-        Saving "dat.xlsx" to "./tests/data/" ...
+        Saving "dat.xlsx" to "pyhelpers_tutorial/data/" ...
           'TestSheet1' ... Done.
           'TestSheet2' ... Done.
         >>> save_spreadsheets(
         ...     data, path_to_file=path_to_file, sheet_names=sheet_names, mode='a', verbose=True)
-        Updating "dat.xlsx" at "./tests/data/" ...
+        Updating "dat.xlsx" at "pyhelpers_tutorial/data/" ...
           'TestSheet1' ... This sheet already exists; [pass]|new|replace: new
             saved as 'TestSheet11' ... Done.
           'TestSheet2' ... This sheet already exists; [pass]|new|replace: new
@@ -466,15 +491,19 @@ def save_spreadsheets(data, path_to_file, sheet_names, mode='w', if_sheet_exists
         >>> save_spreadsheets(
         ...     data, path_to_file=path_to_file, sheet_names=sheet_names, mode='a',
         ...     if_sheet_exists='replace', verbose=True)
-        Updating "dat.xlsx" at "./tests/data/" ...
+        Updating "dat.xlsx" at "pyhelpers_tutorial/data/" ...
           'TestSheet1' ... Done.
           'TestSheet2' ... Done.
         >>> save_spreadsheets(
         ...     data, path_to_file=path_to_file, sheet_names=sheet_names, mode='a',
         ...     if_sheet_exists='new', verbose=True)
-        Updating "dat.xlsx" at "./tests/data/" ...
+        Updating "dat.xlsx" at "pyhelpers_tutorial/data/" ...
           'TestSheet1' ... saved as 'TestSheet12' ... Done.
           'TestSheet2' ... saved as 'TestSheet22' ... Done.
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     # Early validation of inputs before opening resources
@@ -531,6 +560,7 @@ def save_spreadsheets(data, path_to_file, sheet_names, mode='w', if_sheet_exists
 @_resolve_json_engine
 def save_json(data, path_to_file, engine=None, verbose=False, print_kwargs=None, raise_error=False,
               **kwargs):
+    # noinspection GrazieInspection,unresolved-references
     """
     Save data to a `JSON <https://www.json.org/json-en.html>`_ file.
 
@@ -575,13 +605,15 @@ def save_json(data, path_to_file, engine=None, verbose=False, print_kwargs=None,
     **Examples**::
 
         >>> from pyhelpers.store import save_json
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
         >>> import json
-        >>> json_pathname = cd("tests", "data", "dat.json")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
+        >>> json_pathname = cd(example_output_dir, "dat.json")
         >>> json_dat = {'a': 1, 'b': 2, 'c': 3, 'd': ['a', 'b', 'c']}
         >>> save_json(json_dat, json_pathname, indent=4, verbose=True)
-        Saving "dat.json" to "./tests/data/" ... Done.
+        Saving "dat.json" to "pyhelpers_tutorial/data/" ... Done.
         >>> # Get an example dataframe
         >>> example_df = example_dataframe()
         >>> example_df
@@ -600,13 +632,16 @@ def save_json(data, path_to_file, engine=None, verbose=False, print_kwargs=None,
          'Leeds': {'Longitude': -1.5437941, 'Latitude': 53.7974185}}
         >>> # Use built-in json module
         >>> save_json(json_dat, json_pathname, indent=4, verbose=True)
-        Updating "dat.json" in "./tests/data/" ... Done.
+        Updating "dat.json" in "pyhelpers_tutorial/data/" ... Done.
         >>> save_json(json_dat, json_pathname, engine='orjson', verbose=True)
-        Updating "dat.json" in "./tests/data/" ... Done.
+        Updating "dat.json" in "pyhelpers_tutorial/data/" ... Done.
         >>> save_json(json_dat, json_pathname, engine='ujson', indent=4, verbose=True)
-        Updating "dat.json" in "./tests/data/" ... Done.
+        Updating "dat.json" in "pyhelpers_tutorial/data/" ... Done.
         >>> save_json(json_dat, json_pathname, engine='rapidjson', indent=4, verbose=True)
-        Updating "dat.json" in "./tests/data/" ... Done.
+        Updating "dat.json" in "pyhelpers_tutorial/data/" ... Done.
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
 
     .. seealso::
 
@@ -634,7 +669,7 @@ def save_json(data, path_to_file, engine=None, verbose=False, print_kwargs=None,
 
 @_lazy_check_dependencies('joblib')
 def save_joblib(data, path_to_file, verbose=False, print_kwargs=None, raise_error=False, **kwargs):
-    # noinspection GrazieInspection
+    # noinspection GrazieInspection,unresolved-references
     """
     Save data to a `Joblib <https://pypi.org/project/joblib/>`_ file.
 
@@ -657,10 +692,12 @@ def save_joblib(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
     **Examples**::
 
         >>> from pyhelpers.store import save_joblib
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
 
-        >>> joblib_pathname = cd("tests", "data", "dat.joblib")
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
+        >>> joblib_pathname = cd(example_output_dir, "dat.joblib")
 
         >>> # Example 1:
         >>> joblib_dat = example_dataframe().to_numpy()
@@ -670,7 +707,7 @@ def save_joblib(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
                [-2.2451148, 53.4794892],
                [-1.5437941, 53.7974185]])
         >>> save_joblib(joblib_dat, joblib_pathname, verbose=True)
-        Saving "dat.joblib" to "./tests/data/" ... Done.
+        Saving "dat.joblib" to "pyhelpers_tutorial/data/" ... Done.
 
         >>> # Example 2:
         >>> import numpy as np
@@ -683,7 +720,10 @@ def save_joblib(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
         >>> reg
         LinearRegression()
         >>> save_joblib(reg, joblib_pathname, verbose=True)
-        Updating "dat.joblib" in "./tests/data/" ... Done.
+        Updating "dat.joblib" in "pyhelpers_tutorial/data/" ... Done.
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
 
     .. seealso::
 
@@ -705,6 +745,7 @@ def save_joblib(data, path_to_file, verbose=False, print_kwargs=None, raise_erro
 
 def save_feather(data, path_to_file, index=True, verbose=False, print_kwargs=None,
                  raise_error=False, **kwargs):
+    # noinspection unresolved-references
     """
     Save a dataframe to a `Feather <https://arrow.apache.org/docs/python/feather.html>`_ file.
 
@@ -737,8 +778,10 @@ def save_feather(data, path_to_file, index=True, verbose=False, print_kwargs=Non
     **Examples**::
 
         >>> from pyhelpers.store import save_feather
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
         >>> feather_dat = example_dataframe()  # Get an example dataframe
         >>> feather_dat
                     Longitude   Latitude
@@ -747,11 +790,14 @@ def save_feather(data, path_to_file, index=True, verbose=False, print_kwargs=Non
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
-        >>> feather_pathname = cd("tests/data", "dat.feather")
+        >>> feather_pathname = cd(example_output_dir, "dat.feather")
         >>> save_feather(feather_dat, feather_pathname, verbose=True)
-        Saving "dat.feather" to "./tests/data/" ... Done.
+        Saving "dat.feather" to "pyhelpers_tutorial/data/" ... Done.
         >>> save_feather(feather_dat, feather_pathname, index=True, verbose=True)
-        Updating "dat.feather" in "./tests/data/" ... Done.
+        Updating "dat.feather" in "pyhelpers_tutorial/data/" ... Done.
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
 
     .. seealso::
 
@@ -784,6 +830,7 @@ def save_feather(data, path_to_file, index=True, verbose=False, print_kwargs=Non
 @_lazy_check_dependencies(pa='pyarrow', pq='pyarrow_parquet')
 def save_parquet(data, path_to_file, engine=None, verbose=False, print_kwargs=None,
                  raise_error=False, **kwargs):
+    # noinspection unresolved-references
     """
     Save a dataframe to a `Parquet <https://arrow.apache.org/docs/python/parquet.html>`_ file.
 
@@ -820,9 +867,11 @@ def save_parquet(data, path_to_file, engine=None, verbose=False, print_kwargs=No
     **Examples**::
 
         >>> from pyhelpers.store import save_parquet
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
         >>> import pyarrow as pa
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
         >>> parquet_dat = example_dataframe()  # Get an example dataframe
         >>> parquet_dat
                     Longitude   Latitude
@@ -831,12 +880,12 @@ def save_parquet(data, path_to_file, engine=None, verbose=False, print_kwargs=No
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
-        >>> parquet_pathname = cd("tests/data", "dat.parquet")
+        >>> parquet_pathname = cd(example_output_dir, "dat.parquet")
         >>> save_parquet(parquet_dat, parquet_pathname, verbose=True)
-        Saving "dat.parquet" to "./tests/data/" ... Done.
+        Saving "dat.parquet" to "pyhelpers_tutorial/data/" ... Done.
         >>> # Save using an explicit engine (e.g. 'pyarrow')
         >>> save_parquet(parquet_dat, parquet_pathname, engine='pyarrow', verbose=True)
-        Updating "dat.parquet" in "./tests/data/" ... Done.
+        Updating "dat.parquet" in "pyhelpers_tutorial/data/" ... Done.
         >>> # Save a PyArrow Table directly
         >>> parquet_tbl = pa.Table.from_pandas(parquet_dat)
         >>> parquet_tbl
@@ -849,7 +898,10 @@ def save_parquet(data, path_to_file, engine=None, verbose=False, print_kwargs=No
         Latitude: [[51.5073219,52.4796992,53.4794892,53.7974185]]
         City: [["London","Birmingham","Manchester","Leeds"]]
         >>> save_parquet(parquet_tbl, parquet_pathname, verbose=True)
-        Updating "dat.parquet" in "./tests/data/" ... Done.
+        Updating "dat.parquet" in "pyhelpers_tutorial/data/" ... Done.
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
 
     .. seealso::
 
@@ -888,7 +940,7 @@ def save_parquet(data, path_to_file, engine=None, verbose=False, print_kwargs=No
 
 def save_geopackage(data, path_to_file, driver='GPKG', layer_name=None, mode='w', verbose=False,
                     print_kwargs=None, raise_error=False, **kwargs):
-    # noinspection PyShadowingNames
+    # noinspection PyShadowingNames,unresolved-references
     """
     Save a GeoDataFrame or a dictionary of GeoDataFrames to a GeoPackage file.
 
@@ -922,18 +974,23 @@ def save_geopackage(data, path_to_file, driver='GPKG', layer_name=None, mode='w'
     **Examples**::
 
         >>> from pyhelpers.store import save_geopackage
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
         >>> import shapely
         >>> import geopandas as gpd
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
         >>> gpkg_dat_ = example_dataframe()  # Get an example dataframe
         >>> gpkg_dat = gpkg_dat_.copy()
         >>> gpkg_dat['geometry'] = gpkg_dat_.apply(
         ...     lambda x: shapely.geometry.Point([x.Longitude, x.Latitude]), axis=1)
         >>> gpkg_dat = gpd.GeoDataFrame(gpkg_dat, crs=4326)
-        >>> gpkg_pathname = cd("tests/data", "dat.gpkg")
+        >>> gpkg_pathname = cd(example_output_dir, "dat.gpkg")
         >>> save_geopackage(gpkg_dat, gpkg_pathname, verbose=True)
-        Saving "dat.gpkg" to "./tests/data/" ... Done.
+        Saving "dat.gpkg" to "pyhelpers_tutorial/data/" ... Done.
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     file_path, _, _ = _check_saving_path(
@@ -962,7 +1019,6 @@ def save_geopackage(data, path_to_file, driver='GPKG', layer_name=None, mode='w'
 
 def save_svg_as_emf(path_to_svg, path_to_emf, inkscape_exe=None, verbose=False, print_kwargs=None,
                     raise_error=False):
-    # noinspection PyShadowingNames,PyUnresolvedReferences,GrazieStyle
     """
     Save a `SVG <https://en.wikipedia.org/wiki/Scalable_Vector_Graphics>`_ file (.svg) as
     a `EMF <https://en.wikipedia.org/wiki/Windows_Metafile#EMF>`_ file (.emf)
@@ -987,10 +1043,12 @@ def save_svg_as_emf(path_to_svg, path_to_emf, inkscape_exe=None, verbose=False, 
     **Examples**::
 
         >>> from pyhelpers.store import save_svg_as_emf
-        >>> from pyhelpers.dirs import cd
-        >>> from pyhelpers.settings import mpl_preferences
-        >>> mpl_preferences(backend='TkAgg')
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> import matplotlib.pyplot as plt
+        >>> from pyhelpers.settings import mpl_preferences
+
+        >>> mpl_preferences(backend='TkAgg')
+
         >>> x, y = (1, 1), (2, 2)
         >>> fig = plt.figure()
         >>> ax = fig.add_subplot()
@@ -1010,13 +1068,20 @@ def save_svg_as_emf(path_to_svg, path_to_emf, inkscape_exe=None, verbose=False, 
 
     .. code-block:: python
 
-        >>> img_dir = cd("tests", "images")
-        >>> path_to_svg = cd(img_dir, "store-save_fig-demo.svg")
+        >>> # Create an isolated directory for the example output.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> path_to_svg = cd(example_output_dir, "store-save_fig-demo.svg")
+
         >>> fig.savefig(path_to_svg)  # Save the figure as a .svg file
-        >>> path_to_emf = cd(img_dir, "store-save_fig-demo.emf")
+
+        >>> path_to_emf = cd(example_output_dir, "store-save_fig-demo.emf")
         >>> save_svg_as_emf(path_to_svg, path_to_emf, verbose=True)
-        Saving "store-save_fig-demo.emf" to "./tests/images/" ... Done.
+        Saving "store-save_fig-demo.emf" to "pyhelpers_tutorial/data/" ... Done.
         >>> plt.close()
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     exe_name = "inkscape"
@@ -1125,10 +1190,12 @@ def save_fig(path_to_file, dpi=None, conv_svg_to_emf=False, verbose=False, print
     **Examples**::
 
         >>> from pyhelpers.store import save_fig
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers.settings import mpl_preferences
-        >>> mpl_preferences(backend='TkAgg')
         >>> import matplotlib.pyplot as plt
+
+        >>> mpl_preferences(backend='TkAgg')
+
         >>> x, y = (1, 1), (2, 2)
         >>> fig = plt.figure()
         >>> ax = fig.add_subplot()
@@ -1146,14 +1213,21 @@ def save_fig(path_to_file, dpi=None, conv_svg_to_emf=False, verbose=False, print
 
     .. code-block:: python
 
-        >>> img_dir = cd("tests", "images")
-        >>> svg_file_pathname = cd(img_dir, "store-save_fig-demo.svg")
+        >>> # Create an isolated directory for the example output.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> svg_file_pathname = cd(example_output_dir, "store-save_fig-demo.svg")
         >>> save_fig(svg_file_pathname, verbose=True)
-        [Figure 1] Saving "store-save_fig-demo.png" in "./tests/images/" ... Done.
+        [Figure 1] Saving "store-save_fig-demo.svg" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> save_fig(svg_file_pathname, verbose=True, conv_svg_to_emf=True)
-        [Figure 1] Updating "store-save_fig-demo.svg" in "./tests/images/" ... Done.
-        [Figure 1] Saving "store-save_fig-demo.emf" to "./tests/images/" ... Done.
+        [Figure 1] Updating "store-save_fig-demo.svg" in "pyhelpers_tutorial/data/" ... Done.
+        Saving "store-save_fig-demo.emf" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> plt.close()
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     # Check if an active figure exists
@@ -1217,11 +1291,13 @@ def save_figure(data, path_to_file, conv_svg_to_emf=False, verbose=False, print_
     **Examples**::
 
         >>> from pyhelpers.store import save_figure
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> import numpy as np
-        >>> from pyhelpers.settings import mpl_preferences
-        >>> mpl_preferences(backend='TkAgg')
         >>> import matplotlib.pyplot as plt
+        >>> from pyhelpers.settings import mpl_preferences
+
+        >>> mpl_preferences(backend='TkAgg')
+
         >>> x = np.linspace(-5, 5)
         >>> y = 1 / (1 + np.exp(-x))
         >>> fig = plt.figure()
@@ -1240,16 +1316,23 @@ def save_figure(data, path_to_file, conv_svg_to_emf=False, verbose=False, print_
 
     .. code-block:: python
 
-        >>> img_dir = cd("tests", "images")
-        >>> svg_file_pathname = cd(img_dir, "store-save_figure-demo.svg")
+        >>> # Create an isolated directory for the example output.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data", mkdir=True)
+        >>> svg_file_pathname = cd(example_output_dir, "store-save_figure-demo.svg")
         >>> save_figure(fig, svg_file_pathname, verbose=True)
-        [Figure 1] Saving "store-save_figure-demo.png" in "./tests/images/" ... Done.
+        [Figure 1] Saving "store-save_figure-demo.svg" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> # save_figure(fig, "docs/source/_images/store-save_figure-demo.svg", verbose=True)
         >>> # save_figure(fig, "docs/source/_images/store-save_figure-demo.pdf", verbose=True)
         >>> save_figure(fig, svg_file_pathname, verbose=True, conv_svg_to_emf=True)
-        [Figure 1] Updating "store-save_figure-demo.svg" in "./tests/images/" ... Done.
-        [Figure 1] Saving "store-save_figure-demo.emf" to "./tests/images/" ... Done.
+        [Figure 1] Updating "store-save_figure-demo.svg" in "pyhelpers_tutorial/data/" ... Done.
+        Saving "store-save_figure-demo.emf" to "pyhelpers_tutorial/data/" ... Done.
+
         >>> plt.close()
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
     """
 
     if not hasattr(data, 'savefig') and raise_error:
@@ -1287,7 +1370,7 @@ def save_figure(data, path_to_file, conv_svg_to_emf=False, verbose=False, print_
 def save_html_as_pdf(data, path_to_file, if_exists='replace', page_size='A4', zoom=1.0,
                      encoding='UTF-8', wkhtmltopdf_options=None, wkhtmltopdf_path=None,
                      verbose=False, print_kwargs=None, raise_error=False, **kwargs):
-    # noinspection PyShadowingNames
+    # noinspection PyShadowingNames,GrazieInspection
     """
     Save a web page or local HTML document as a PDF file
     using `wkhtmltopdf <https://wkhtmltopdf.org/>`_.
@@ -1336,30 +1419,33 @@ def save_html_as_pdf(data, path_to_file, if_exists='replace', page_size='A4', zo
     **Examples**::
 
         >>> from pyhelpers.store import save_html_as_pdf
-        >>> from pyhelpers.dirs import cd
+        >>> from pathlib import Path
+        >>> import shutil
         >>> import subprocess
+        >>> import tempfile
 
-        >>> pdf_pathname = cd("tests", "documents", "pyhelpers.pdf")
+        >>> temp_dir = Path(tempfile.mkdtemp(prefix="pyhelpers-"))
+        >>> pdf_pathname = temp_dir / "pyhelpers.pdf"
         >>> web_page_url = 'https://pyhelpers.readthedocs.io/en/latest/'
+        >>> save_html_as_pdf(web_page_url, pdf_pathname, verbose=True)
+        Saving "pyhelpers.pdf" to "<temporary-directory>/" ... Done.
+        >>> _ = subprocess.Popen(str(pdf_pathname), shell=True)  # Open and inspect the PDF
 
-        >>> save_html_as_pdf(web_page_url, pdf_pathname)
-        >>> subprocess.Popen(str(pdf_pathname), shell=True)  # Open the PDF file
-
-        >>> # Close the PDF file (if opened with Foxit Reader)
-        >>> # subprocess.call("taskkill /f /im FoxitPDFReader.exe", shell=True)
+        >>> # Close the PDF viewer before overwriting the file with the next example.
         >>> wkhtmltopdf_options = {'margin-top': '0', 'orientation': 'Landscape'}
-
-        >>> # Using custom options for margins and orientation
         >>> save_html_as_pdf(
         ...     web_page_url, pdf_pathname,
-        ...     wkhtmltopdf_options=wkhtmltopdf_options, verbose=True
+        ...     wkhtmltopdf_options=wkhtmltopdf_options,
+        ...     verbose=True
         ... )
-        >>> subprocess.Popen(str(pdf_pathname), shell=True)
+        Updating "pyhelpers.pdf" in "<temporary-directory>/" ... Done.
 
-        >>> # subprocess.call("taskkill /f /im FoxitPDFReader.exe", shell=True)
-        >>> web_page_file = cd("docs", "build", "html", "index.html")
+        >>> _ = subprocess.Popen(str(pdf_pathname), shell=True)  # Open and inspect the PDF
+
+        >>> web_page_file = temp_dir / "index.html"
+        >>> _ = web_page_file.write_text("<html><body>Example</body></html>", encoding='utf-8')
         >>> save_html_as_pdf(web_page_file, pdf_pathname, verbose=2)
-        Updating "pyhelpers.pdf" in "./tests/documents/" ...
+        Updating "pyhelpers.pdf" in "<temporary-directory>/" ...
         Loading pages (1/6)
         Counting pages (2/6)
         Resolving links (4/6)
@@ -1367,13 +1453,10 @@ def save_html_as_pdf(data, path_to_file, if_exists='replace', page_size='A4', zo
         Printing pages (6/6)
         Done
 
-        >>> subprocess.Popen(str(pdf_pathname), shell=True)
-        >>> # subprocess.call("taskkill /f /im FoxitPDFReader.exe", shell=True)
-        >>> save_html_as_pdf(web_page_file, pdf_pathname, verbose=True)
-        Updating "pyhelpers.pdf" in "./tests/documents/" ... Done.
+        >>> _ = subprocess.Popen(str(pdf_pathname), shell=True)  # Open and inspect the PDF
 
-        >>> subprocess.Popen(str(pdf_pathname), shell=True)
-        >>> # subprocess.call("taskkill /f /im FoxitPDFReader.exe", shell=True)
+        >>> # After checking the final PDF and closing its viewer, remove the temporary files:
+        >>> shutil.rmtree(temp_dir)
     """
 
     file_path = pathlib.Path(path_to_file).resolve()
@@ -1457,7 +1540,7 @@ def save_html_as_pdf(data, path_to_file, if_exists='replace', page_size='A4', zo
 
 
 @functools.lru_cache(maxsize=64)
-def get_save_func(file_ext):
+def _get_save_func(file_ext):
     """
     Finds the appropriate saver function based on a file extension.
 
@@ -1477,12 +1560,12 @@ def get_save_func(file_ext):
 
     **Examples**::
 
-        >>> from pyhelpers.store import get_save_func
-        >>> get_save_func(".parquet").__name__
+        >>> from pyhelpers.store.savers import _get_save_func
+        >>> _get_save_func(".parquet").__name__
         'save_parquet'
-        >>> get_save_func(".pkl.gz").__name__
+        >>> _get_save_func(".pkl.gz").__name__
         'save_pickle'
-        >>> get_save_func(".gz").__name__
+        >>> _get_save_func(".gz").__name__
         'save_joblib'
     """
 
@@ -1505,7 +1588,7 @@ def get_save_func(file_ext):
 
 def save_data(data, path_to_file, verbose=False, print_kwargs=None, show_warning=True,
               raise_error=False, **kwargs):
-    # noinspection PyShadowingNames
+    # noinspection PyShadowingNames,unresolved-references
     """
     Save data to a file in a specific format.
 
@@ -1557,9 +1640,12 @@ def save_data(data, path_to_file, verbose=False, print_kwargs=None, show_warning
     **Examples**::
 
         >>> from pyhelpers.store import save_data
-        >>> from pyhelpers.dirs import cd
+        >>> from pyhelpers.dirs import cd, delete_dir
         >>> from pyhelpers._cache import example_dataframe
-        >>> data_dir = cd("tests", "data")
+
+        >>> # Set the output directory for the example.
+        >>> example_output_dir = cd("pyhelpers_tutorial", "data")
+
         >>> # Get an example dataframe
         >>> data = example_dataframe()
         >>> data
@@ -1569,29 +1655,40 @@ def save_data(data, path_to_file, verbose=False, print_kwargs=None, show_warning
         Birmingham  -1.902691  52.479699
         Manchester  -2.245115  53.479489
         Leeds       -1.543794  53.797418
+
         >>> # Save the data to files different formats:
-        >>> path_to_file = cd(data_dir, "dat.pickle")
+        >>> path_to_file = cd(example_output_dir, "dat.pickle")
         >>> save_data(data, path_to_file, verbose=True)
-        Saving "dat.pickle" in "./tests/data/" ... Done.
-        >>> path_to_file = cd(data_dir, "dat.csv")
+        Saving "dat.pickle" in "pyhelpers_tutorial/data/" ... Done.
+
+        >>> path_to_file = cd(example_output_dir, "dat.csv")
         >>> save_data(data, path_to_file, verbose=True, index=True)
-        Saving "dat.csv" in "./tests/data/" ... Done.
-        >>> path_to_file = cd(data_dir, "dat.xlsx")
+        Saving "dat.csv" in "pyhelpers_tutorial/data/" ... Done.
+
+        >>> path_to_file = cd(example_output_dir, "dat.xlsx")
         >>> save_data(data, path_to_file, verbose=True, index=True)
-        Saving "dat.xlsx" in "./tests/data/" ... Done.
-        >>> path_to_file = cd(data_dir, "dat.txt")
+        Saving "dat.xlsx" in "pyhelpers_tutorial/data/" ... Done.
+
+        >>> path_to_file = cd(example_output_dir, "dat.txt")
         >>> save_data(data, path_to_file, verbose=True, index=True)
-        Saving "dat.txt" in "./tests/data/" ... Done.
-        >>> path_to_file = cd(data_dir, "dat.feather")
+        Saving "dat.txt" in "pyhelpers_tutorial/data/" ... Done.
+
+        >>> path_to_file = cd(example_output_dir, "dat.feather")
         >>> save_data(data, path_to_file, verbose=True, index=True)
-        Saving "dat.feather" in "./tests/data/" ... Done.
-        >>> path_to_file = cd(data_dir, "dat.parquet")
+        Saving "dat.feather" in "pyhelpers_tutorial/data/" ... Done.
+
+        >>> path_to_file = cd(example_output_dir, "dat.parquet")
         >>> save_data(data, path_to_file, verbose=True)
-        Saving "dat.parquet" in "./tests/data/" ... Done.
+        Saving "dat.parquet" in "pyhelpers_tutorial/data/" ... Done.
+
         >>> data = data.T.to_dict()  # Convert `dat` to JSON format
-        >>> path_to_file = cd(data_dir, "dat.json")
+        >>> path_to_file = cd(example_output_dir, "dat.json")
         >>> save_data(data, path_to_file, verbose=True, indent=4)
-        Saving "dat.json" to "./tests/data/" ... Done.
+        Saving "dat.json" to "pyhelpers_tutorial/data/" ... Done.
+
+        >>> # Remove the generated tutorial directory.
+        >>> delete_dir(example_output_dir.parent, confirmation_required=False, verbose=True)
+        Deleting "pyhelpers_tutorial/" ... Done.
 
     .. seealso::
 
@@ -1622,7 +1719,7 @@ def save_data(data, path_to_file, verbose=False, print_kwargs=None, show_warning
             save_html_as_pdf(**save_params)
 
     else:
-        save_func = get_save_func(file_ext)
+        save_func = _get_save_func(file_ext)
 
         if save_func is not None:
             save_func(**save_params)
