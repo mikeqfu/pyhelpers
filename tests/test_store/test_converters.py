@@ -313,8 +313,15 @@ def test_xlsx_to_csv(store_data_dir, engine, header, capfd, tmp_path):
         pd.testing.assert_frame_equal(load_csv(csv_path), second_sheet)
 
         assert xlsx_to_csv(
-            xlsx_path, csv_path, engine='xlsx2csv', sheet_name="First", if_exists='pass'
+            xlsx_path, csv_path, engine='xlsx2csv', sheet_name="Second", if_exists='replace'
         ) == csv_path
+        pd.testing.assert_frame_equal(load_csv(csv_path), second_sheet)
+        assert xlsx_to_csv(
+            xlsx_path, csv_path, engine='xlsx2csv', sheet_name="First", if_exists='pass',
+            verbose=True
+        ) == csv_path
+        out, _ = capfd.readouterr()
+        assert "Canceled." in out
         pd.testing.assert_frame_equal(load_csv(csv_path), second_sheet)
 
         string_path = tmp_path / "first.csv"
@@ -330,6 +337,10 @@ def test_xlsx_to_csv(store_data_dir, engine, header, capfd, tmp_path):
         ) is None
         with pytest.raises(ValueError, match="positive 1-based"):
             xlsx_to_csv(xlsx_path, engine='xlsx2csv', sheet_name=0, raise_error=True)
+        with pytest.raises(ValueError, match="positive index or non-empty name"):
+            xlsx_to_csv(xlsx_path, engine='xlsx2csv', sheet_name=None, raise_error=True)
+        with pytest.raises(ValueError, match="positive index or non-empty name"):
+            xlsx_to_csv(xlsx_path, engine='xlsx2csv', sheet_name="", raise_error=True)
 
     if engine is None:
         os.remove(temp_csv)
@@ -369,6 +380,10 @@ def test_xlsx_to_csv_uses_xlsx2csv_by_default_on_posix(tmp_path, mocker):
     assert mock_run.call_args.args[0][:4] == [
         "wine", "cscript.exe", "//Nologo", str(vbscript_path)
     ]
+
+    mocker.patch('pyhelpers.store.converters.os.name', 'nt')
+    assert _xlsx_to_csv(xlsx_path, csv_path, vbscript=vbscript_path) == 0
+    assert mock_run.call_args.args[0][:3] == ["cscript.exe", "//Nologo", str(vbscript_path)]
 
 
 def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
@@ -454,8 +469,10 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     existing_csv_path = test_xlsx_path.with_suffix(".csv")
     existing_csv_path.write_text("existing output", encoding='utf-8')
     assert xlsx_to_csv(
-        test_xlsx_path, "", engine='vbscript', if_exists='pass', verbose=False
+        test_xlsx_path, "", engine='vbscript', if_exists='pass', verbose=True
     ) == existing_csv_path
+    out, _ = capfd.readouterr()
+    assert "Canceled." in out
     assert xlsx_to_csv(test_xlsx_path, engine='unsupported') is None
 
     xlsx2csv_module = mocker.Mock()
