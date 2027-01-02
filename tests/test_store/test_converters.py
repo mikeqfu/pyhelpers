@@ -324,6 +324,13 @@ def test_xlsx_to_csv(store_data_dir, engine, header, capfd, tmp_path):
         assert "Canceled." in out
         pd.testing.assert_frame_equal(load_csv(csv_path), second_sheet)
 
+        assert xlsx_to_csv(
+            xlsx_path, csv_path, engine='xlsx2csv', sheet_name="First", if_exists='pass'
+        ) == csv_path
+        out, _ = capfd.readouterr()
+        assert not out
+        pd.testing.assert_frame_equal(load_csv(csv_path), second_sheet)
+
         string_path = tmp_path / "first.csv"
         returned_string_path = xlsx_to_csv(
             xlsx_path, string_path, engine='xlsx2csv', sheet_name=1, as_str=True
@@ -473,6 +480,11 @@ def test_xlsx_to_csv_mocked(store_data_dir, tmp_path, capfd, mocker):
     ) == existing_csv_path
     out, _ = capfd.readouterr()
     assert "Canceled." in out
+    assert xlsx_to_csv(
+        test_xlsx_path, "", engine='vbscript', if_exists='pass', verbose=False
+    ) == existing_csv_path
+    out, _ = capfd.readouterr()
+    assert not out
     assert xlsx_to_csv(test_xlsx_path, engine='unsupported') is None
 
     xlsx2csv_module = mocker.Mock()
