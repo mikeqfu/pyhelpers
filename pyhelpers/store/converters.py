@@ -506,7 +506,7 @@ def _xlsx_to_csv_using_xlsx2csv(path_to_xlsx, path_to_csv, if_exists, sheet_name
     if os.path.exists(csv_pathname):
         if if_exists == 'replace':
             os.remove(csv_pathname)
-        elif if_exists == 'pass':
+        if if_exists == 'pass':
             if verbose:
                 print("Canceled.")
             return os.fspath(csv_pathname) if as_str else csv_pathname
